@@ -89,6 +89,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The way back to breren.com on the website (`docs/index.html`): the
+  "Breren ↗" nav link became Breren's mark with BREREN under it, at the far
+  left of the header, as on every Breren site; it grows a little and lights
+  up on hover. On screens under 600 px the nav links get a row of their
+  own, so the header no longer runs off the side.
+
 - About and the README show Breren's original logo (the castro with its
   three ramparts) instead of the simplified square mark; About draws it in
   the logo's own dark-background colours, so it reads on the dark window
