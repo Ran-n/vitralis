@@ -2,18 +2,18 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/28 16:06:25.762869
-Revised: 2026/11/15 21:40:08.151470
+Revised: 2026/12/22 10:33:54.068036
 """
 
 import argparse
 import os
 import struct
-import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
-from vitralis.icons import APP_LOGO, BUNDLED_FOLDERS, LOGO_FOLDER
+from vitralis.build_exe import build_exe, run_step
+from vitralis.icons import APP_LOGO, LOGO_FOLDER
 from vitralis.updates.target import RELEASE_TARGET_VARIABLE, TARGETS, asset_name
 
 
@@ -83,12 +83,6 @@ def write_build_info(package: Path, version: str, target: str | None) -> None:
     (package / "_release.py").write_text(f"TARGET = {target!r}\n", encoding="utf-8")
 
 
-def bundled_data(package: Path) -> list[str]:
-    """PyInstaller's ``--add-data`` for every picture folder the app reads, at the same place in the exe."""
-    sep = ";" if sys.platform == "win32" else ":"
-    return [f"--add-data={package / folder}{sep}{folder.as_posix()}" for folder in BUNDLED_FOLDERS]
-
-
 def installer_command(root: Path, exe: Path, ico: Path, dist: Path) -> list[str]:
     script = root / INSTALLER_SCRIPT
     return [
@@ -111,10 +105,7 @@ def build_installer(root: Path, exe: Path, ico: Path, dist: Path) -> None:
     """Run ``packaging/windows/build-installer.ps1`` around ``exe``; exits with its code when it fails (it says
     why, Inno Setup missing included)."""
     print("Building the installer...")
-    result = subprocess.run(installer_command(root, exe, ico, dist))
-    if result.returncode != 0:
-        print("\nInstaller build failed.")
-        sys.exit(result.returncode)
+    run_step(installer_command(root, exe, ico, dist), "Installer build failed.")
 
 
 def parse_arguments(argv: list[str]) -> argparse.Namespace:
@@ -137,43 +128,16 @@ def main() -> None:
     print(f"Building Vitralis {version}, " + (f"release target {target}" if target else "a build from source"))
 
     exe_name = asset_name(version, TARGET).removesuffix(".exe")
-    script = os.path.join(here, "__main__.py")
-    build = os.path.join(root, "build")
-    dist = os.path.join(root, "dist")
-    ico = os.path.join(build, "vitralis.ico")
-    png = str(Path(here) / LOGO_FOLDER / APP_LOGO)
+    build, dist = Path(root) / "build", Path(root) / "dist"
+    paths = {"build": build, "src": Path(root) / "src", "ico": build / "vitralis.ico", "package": Path(here)}
+    build.mkdir(exist_ok=True)
+    dist.mkdir(exist_ok=True)
+    png_to_ico(str(Path(here) / LOGO_FOLDER / APP_LOGO), str(paths["ico"]))
 
-    os.makedirs(build, exist_ok=True)
-    os.makedirs(dist, exist_ok=True)
-
-    png_to_ico(png, ico)
-
-    src_dir = os.path.join(root, "src")
-    cmd = [
-        sys.executable,
-        "-m",
-        "PyInstaller",
-        "--onefile",
-        "--windowed",
-        f"--icon={ico}",
-        f"--name={exe_name}",
-        f"--distpath={dist}",
-        f"--workpath={build}",
-        f"--specpath={build}",
-        f"--paths={src_dir}",
-        *bundled_data(Path(here)),
-        script,
-    ]
-
-    print("Running PyInstaller...")
-    result = subprocess.run(cmd)
-    if result.returncode != 0:
-        print("\nBuild failed.")
-        sys.exit(result.returncode)
-    built = os.path.join(dist, f"{exe_name}.exe")
+    built = build_exe(exe_name, Path(here) / "__main__.py", paths, dist)
     print(f"\nDone ->      {built}")
     if not args.no_installer:
-        build_installer(Path(root), Path(built), Path(ico), Path(dist))
+        build_installer(Path(root), built, paths["ico"], dist)
 
 
 if __name__ == "__main__":

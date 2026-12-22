@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:11.023352
-Revised: 2026/11/15 14:27:05.650829
+Revised: 2026/12/22 10:33:54.535449
 
 ``settings.json`` through ``SettingsManager`` (a real file in ``tmp_path``): the update defaults, an old file
 without ``"updates"``, values surviving a restart, two managers not undoing each other's changes, and a broken
@@ -14,7 +14,7 @@ import logging
 import threading
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import vitralis.persistence as persistence
@@ -509,6 +509,9 @@ def test_a_saved_tool_that_isnt_text_is_left_out_not_a_crash(settings_file, tool
 
 
 @pytest.mark.property
+# Each example makes a folder and writes a file: on a busy disk one took 304 ms against Hypothesis' 200 ms
+# deadline and failed the suite, then 3 ms on the replay. The test is about values, not speed.
+@settings(deadline=None)
 @given(
     st.dictionaries(
         st.sampled_from(["toolbar", "updates", "shortcuts", "language", "tool", "color", "size", "panels", "check"]),

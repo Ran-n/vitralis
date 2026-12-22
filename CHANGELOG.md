@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/08/04 12:03:36.212196 )
-[//]: # (+ Revised: 	2026/11/21 18:29:12.516459 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/08/04 12:03:36.212196
++ Revised: 	2026/12/22 10:33:54.646038
+-->
 
 # Changelog
 
@@ -309,6 +309,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `minisign -Vm` (a test keeps the README's keys equal to the app's).
 - Update checks and downloads refuse any redirect to an address that isn't
   HTTPS (only the first address was checked before).
+- Removed a leaked local folder path from the release builds: the exe no
+  longer bundles the `direct_url.json` install record, which named the
+  folder it was built in. The 1.3.0 exe on every forge was rebuilt
+  without it.
 
 ## [1.3.0] - 2026-11-11
 

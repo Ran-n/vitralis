@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 19:56:04.526845
-Revised: 2026/11/15 21:45:41.496074
+Revised: 2026/12/22 10:33:54.430218
 
 ``uv run build`` and the installer: the release target the exe is built with (a value that isn't a target
 stops the build), the files the packaged exe reads, the installer script's command line, a real compile of
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from vitralis import build
+from vitralis import build, build_exe
 from vitralis.installed import INSTALLER_GUID
 from vitralis.settings import LANGUAGES
 from vitralis.updates.target import asset_name, installer_name
@@ -73,7 +73,7 @@ def test_no_installer_flag():
 
 
 def test_a_failed_installer_build_stops_the_build(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(build.subprocess, "run", lambda command: subprocess.CompletedProcess(command, 3))
+    monkeypatch.setattr(build_exe.subprocess, "run", lambda command: subprocess.CompletedProcess(command, 3))
     with pytest.raises(SystemExit) as raised:
         build.build_installer(tmp_path, tmp_path / "v.exe", tmp_path / "v.ico", tmp_path)
     assert raised.value.code == 3 and "Installer build failed" in capsys.readouterr().out
@@ -230,10 +230,10 @@ def test_the_exe_carries_every_picture_folder_at_the_place_the_app_reads_it():
     """Regression guard: a logo the build doesn't pack is missing from the toolbar of the packaged exe only."""
     from vitralis.icons import BUNDLED_FOLDERS
 
-    package = Path(build.__file__).parent
+    package = Path(build_exe.__file__).parent
     separator = ";" if sys.platform == "win32" else ":"
     packed = {}
-    for argument in build.bundled_data(package):
+    for argument in build_exe.bundled_data(package):
         source, _, inside = argument.removeprefix("--add-data=").rpartition(separator)
         packed[inside] = Path(source)
     assert set(packed) == {folder.as_posix() for folder in BUNDLED_FOLDERS}

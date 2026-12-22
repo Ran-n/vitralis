@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/11/15 16:41:04.658676 )
-[//]: # (+ Revised: 	2026/11/21 18:29:12.721605 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/15 16:41:04.658676
++ Revised: 	2026/12/22 10:33:54.590997
+-->
 
 # Developing Vitralis
 
@@ -97,7 +97,7 @@ VITRALIS_UPDATE_BASELINES=1 uv run pytest -m desktop --no-cov
 uv run build
 ```
 
-It builds the one-file exe `dist/vitralis-<version>-windows-x86_64-portable.exe` (PyInstaller) and then the installer `dist/vitralis-<version>-windows-x86_64-setup.exe` with [packaging/windows/build-installer.ps1](../packaging/windows/build-installer.ps1), which needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`; it looks on PATH and in Inno Setup's usual folders, or takes `-Compiler` or `ISCC`). `uv run build --no-installer` builds only the exe. Without `VITRALIS_RELEASE_TARGET=windows-x86_64` the exe is a build from source, which never updates itself; releases are built by the [release workflow](../.github/workflows/release.yml) with it set (see [Releases](#releases)).
+It builds the one-file exe `dist/vitralis-<version>-windows-x86_64-portable.exe` (PyInstaller, from the spec it writes into `build/`, filtered so the exe never carries a `direct_url.json` install record, which names the folder it was built in; see [build_exe.py](../src/vitralis/build_exe.py)) and then the installer `dist/vitralis-<version>-windows-x86_64-setup.exe` with [packaging/windows/build-installer.ps1](../packaging/windows/build-installer.ps1), which needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`; it looks on PATH and in Inno Setup's usual folders, or takes `-Compiler` or `ISCC`). `uv run build --no-installer` builds only the exe. Without `VITRALIS_RELEASE_TARGET=windows-x86_64` the exe is a build from source, which never updates itself; releases are built by the [release workflow](../.github/workflows/release.yml) with it set (see [Releases](#releases)).
 
 Test an installer for real, in a scratch folder it cleans up after itself (it refuses to run over an installed Vitralis; see the script for how to test beside one):
 
