@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/11 17:31:20.784664 )
-[//]: # (+ Revised: 	2026/11/22 00:57:40.721336 )
+[//]: # (+ Revised: 	2026/11/24 13:36:07.453675 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 # TODO
@@ -12,16 +12,31 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **4** | **0** |
+| **19** | **0** |
 
-Next item number: 8
+Next item number: 27
 
 ## Index
 
-- [4. Check the leaked bounty_board key is dead and decide on the forge purge](#4-check-the-leaked-bounty_board-key-is-dead-and-decide-on-the-forge-purge)
-- [5. Audit the whole history for leaked secrets and personal data](#5-audit-the-whole-history-for-leaked-secrets-and-personal-data)
-- [6. Check the project against the global standards and file the gaps](#6-check-the-project-against-the-global-standards-and-file-the-gaps)
 - [7. Encrypt the release signing key with GPG and shred the plain key files](#7-encrypt-the-release-signing-key-with-gpg-and-shred-the-plain-key-files)
+- [9. Give every window a light look beside the dark one](#9-give-every-window-a-light-look-beside-the-dark-one)
+- [10. Add the opt-in `desktop_real` real-input test group](#10-add-the-opt-in-desktop_real-real-input-test-group)
+- [11. Mark regression and snapshot tests and cover the untested lines](#11-mark-regression-and-snapshot-tests-and-cover-the-untested-lines)
+- [12. Turn on the clean-code lint limits with a shrinking list of known offenders](#12-turn-on-the-clean-code-lint-limits-with-a-shrinking-list-of-known-offenders)
+- [13. Move the code into the approved Python + PyQt skeleton](#13-move-the-code-into-the-approved-python--pyqt-skeleton)
+- [14. Split `app.main` into start-up steps](#14-split-appmain-into-start-up-steps)
+- [15. Split `toolbar.py` by part of the toolbar](#15-split-toolbarpy-by-part-of-the-toolbar)
+- [16. Move each language's translations into its own module](#16-move-each-languages-translations-into-its-own-module)
+- [17. Split `settings.py` into the settings store and the Settings window](#17-split-settingspy-into-the-settings-store-and-the-settings-window)
+- [18. Split `licence/client.py` into the licence and its background checks](#18-split-licenceclientpy-into-the-licence-and-its-background-checks)
+- [19. Break the long window-building methods into named sections](#19-break-the-long-window-building-methods-into-named-sections)
+- [20. Replace boolean flag parameters and long parameter lists](#20-replace-boolean-flag-parameters-and-long-parameter-lists)
+- [21. Split the test files over 500 lines](#21-split-the-test-files-over-500-lines)
+- [22. Bring `pyproject.toml` up to the project scaffold](#22-bring-pyprojecttoml-up-to-the-project-scaffold)
+- [23. Move logging setup into its own module with a level variable and an isolated logger tree](#23-move-logging-setup-into-its-own-module-with-a-level-variable-and-an-isolated-logger-tree)
+- [24. Serve the landing page from `public/` instead of `docs/`](#24-serve-the-landing-page-from-public-instead-of-docs)
+- [25. Drop trailing full stops from the unreleased changelog entries](#25-drop-trailing-full-stops-from-the-unreleased-changelog-entries)
+- [26. Finish the standards audit: a verdict for every rule](#26-finish-the-standards-audit-a-verdict-for-every-rule)
 
 ## Adding an item
 
@@ -83,259 +98,6 @@ Next item number: 8
 ```
 
 ---
-
-## 4. Check the leaked bounty_board key is dead and decide on the forge purge
-
-**Why:** until 2026-11-15, `OTHER_KEY` in `tests/licence/fakes.py` was bounty_board's real Clavren test key, added in
-"[A] require a clavren licence key" (2026-11-11). The history was rewritten that day (`main` became `0ff40df`; see the
-project memory `project_history_rewrite.md`), but this repo is public: GitHub, GitLab and Codeberg still serve the
-old commits by hash, and GitHub's public events feed lists those hashes, so the key is still readable. Revoking it on
-Clavren (Clavren's TODO item 24, done by the user on the admin dashboard) makes the old commits harmless; nothing
-else leaked here.
-**Goal:** the key in the old commits is dead, and the forge purge is either requested or knowingly skipped.
-
-### Behaviour
-- The old key is refused by Clavren (`licence_revoked` or `invalid_key`).
-- vitralis' own tests are unaffected: they use the fakes `BRN-79YN-44XQ-W025-377Z` and `BRN-2222-3333-4444-5555`.
-
-### Out of scope
-- Revoking the key and issuing a new one (Clavren's item 24; bounty_board seals the new one). bounty_board itself.
-
-### Implementation
-1. Ask the user whether Clavren's item 24 is done (use AskUserQuestion). If not, stop here: the item waits for it.
-2. Check the old key is refused: the user validates it, or a validation from bounty_board's session; never write the
-   key into this repo.
-3. Purge: with the key dead, the old commits hold nothing else secret, so a purge is optional. Ask the user
-   (AskUserQuestion): skip it, or purge. If purge: write the GitHub request for the user to send
-   (support.github.com, "Removing sensitive data": repo `Ran-n/vitralis`, history rewritten 2026-11-15, the old
-   commits after `8dbef6d` are unreachable, please garbage-collect and drop cached views; give one old hash from
-   `gh api repos/Ran-n/vitralis/events`). Codeberg needs no request: delete and recreate the repo by
-   `~/.claude/memory/feedback_codeberg_purge.md`. GitLab free accounts have no tickets; the only self-service fix
-   is deleting and recreating the project, which loses release dates.
-4. Record the outcome in the project memory `project_history_rewrite.md`.
-
-### Tests
-- None: no code changes.
-
-### Docs
-- None. Changelog: none.
-
-### Done when
-- [ ] The old key is confirmed refused.
-- [ ] The purge is done (GitHub request given to the user, Codeberg recreated) or the user chose to skip it.
-- [ ] The project memory records both.
-
-## 5. Audit the whole history for leaked secrets and personal data
-
-**Why:** on 2026-11-15 an audit of bounty_board found, in commits already pushed: a real Clavren licence key in a
-test file (`tests/licence_fakes.py`), from where it had been copied into vitralis, a public repo; the licence key the
-user handed to an avalio-lite session, committed into its tests (whole, and half of it in another test); two
-screenshots under `docs/todo/` showing the user's own player card (full name, e-mail, phone, birth date, player ID)
-and their local stores, which gives away where they live; real names, a username, a player ID and a Telegram chat ID
-used as test data; and the Windows user folder in paths written into `TODO.md`. The leak-scan git hooks only see new
-commits, and no text scanner reads pixels, so none of this was caught. This repo has never been audited the same way.
-
-**Goal:** no commit, tag, branch or release file of this repo, on any forge, holds a secret (key, token, password,
-private key, licence key, chat or account ID) or the user's personal data (legal name outside `CONTRIBUTORS`,
-e-mail, phone, birth date, address or anything that locates their home, player or account IDs, the Windows user
-folder name). Anything found is gone from history, rotated if it was a secret, and purged from the forges.
-
-### Behaviour
-- The audit covers every branch and tag, every file type (images and PDFs looked at by eye) and every release asset
-  built from the tree (source archives such as `.tar.gz` ship the tests).
-- A finding that is a false positive is recorded, not deleted: a gitleaks fingerprint in `.gitleaksignore` with a
-  comment saying what it is, or a `!regex` line in the ```` ```leak ```` block of
-  `~/.claude/memory/reference_leak_terms_private.md` (then `python ~/.claude/bin/secrets.py seal`) when the same
-  harmless value recurs across projects.
-- A real finding in the current files is replaced by a fake that keeps the tests meaningful: licence keys by
-  Clavren's published test vector `BRN-79YN-44XQ-W025-377Z` or `BRN-2222-3333-4444-5555`; names, usernames and IDs
-  by made-up ones (`Alba`, `Lago Abad`, `·Estrela·`, `0000123456`); e-mails by `@example.com` or `.test`
-  addresses; user paths by `~\...`; screenshots retaken with demo data.
-- A real finding in history is rewritten out (step 8), so it was never committed as far as anyone can see.
-- A leaked secret is also rotated: replaced at its service and the old one revoked. Personal data can't be rotated,
-  so the forges must purge it before the repo is (or stays) public.
-- Nothing personal of the user's is ever sent to an outside service while doing this, except the support requests
-  of step 12, which name only the repo and commit hashes.
-
-### Out of scope
-- Fixing anything that isn't a leak (other items cover code quality and standards).
-- Other repositories: each has its own copy of this item. Work inside this repo only.
-
-### Implementation
-1. Note each remote's visibility: `gh repo view Ran-n/<repo> --json visibility`, `glab api projects/Ran-n%2F<repo>`
-   (`visibility`), and Codeberg's `GET /api/v1/repos/ran-n/<repo>` (`private`; token in
-   `~/.claude/memory/reference_codeberg_token.md`). A public repo makes every finding urgent.
-2. Scan all history with the hook's own checks (its rules, the personal terms and gitleaks):
-   `python ~/.claude/bin/leak_history.py` from the repo root. It lists each distinct finding with its first
-   commit, then every image path ever committed.
-3. Scan the current files too, including uncommitted ones:
-   `gitleaks dir <folder> --config ~/.claude/hooks/gitleaks.toml --redact` for each source, test, docs and script
-   folder (not `.venv`, `build`, `target`, `node_modules`, which are ignored).
-4. Look at every image, PDF and other binary ever committed, every version: list them with
-   `git rev-list --all --objects`, write each blob out with `git cat-file blob <id> > <scratch file>` into the
-   session scratchpad, and open it. Flag real names, e-mails, phones, IDs, chat IDs, tokens, addresses, a map or a
-   list of nearby places centred on home, file paths with the user folder, and window titles or notifications
-   showing accounts. Delete the scratch copies afterwards.
-5. Grep the history for the shapes no rule knows, from the repo root:
-   `git log --all -p | grep -E "BRN-[0-9A-Z]{4}-|chat_id|user_id|bandai|@gmail|C:\\\\Users\\\\"`, and for any real key in
-   `~/.claude/memory` or `~/.claude/project-memory` (the sealed `reference_*` files), check that no part of it
-   (any two consecutive groups) appears: a test of a "mistyped" key once held half a real one.
-6. Check the release assets on every forge (`gh release download`, `glab release download`, Codeberg's release
-   API) the same way: unpack each source archive and grep it; binaries without tests need no check.
-7. Triage every finding into false positive or real, with the reason, and record the false positives as the
-   Behaviour section says. Commit nothing yet.
-8. For real findings in history: rewrite it on a copy, never in the working clone.
-   a. Ask any other Claude session working in this repo (`ListAgents`, then `SendMessage`) to pause commits and
-      pushes, and wait for its reply.
-   b. Make a fresh bare copy: `git init --bare -b main <scratch>/orig.git`, copy `.git/objects` into it
-      (`robocopy <repo>\.git\objects <scratch>\orig.git\objects /E /MT:16`, much faster than a clone on a slow
-      disk), and point `main`, the other branches to publish and every tag at the clone's values with
-      `git update-ref`. Leave tool refs such as `refs/codex/...` out. Copy it again to `<scratch>/new.git`.
-   c. In `new.git`, run `git filter-repo --replace-text <file>` (lines `<real>==><fake>`; for one line that must
-      stay, swap it to a placeholder first and back last) and/or `--strip-blobs-with-ids <file>` for images. An
-      image can sit under several names: strip it by blob id, not by path.
-   d. `python ~/.claude/bin/resign_rewritten.py <scratch>/new.git <scratch>/orig.git main [other branches]`: commits
-      the filter didn't change stay the original objects with their original signatures (even ones made with an
-      older GPG key); changed ones are re-made with the same dates and messages and signed only if they were
-      signed. Then `git -C new.git repack -a -d`, delete `new.git/objects/info/alternates`,
-      `git reflog expire --expire=now --all` and `git gc --prune=now`.
-   e. Verify before pushing: the finding is gone (`git log --all -S<value>` is empty; `git rev-list --all
-      --objects` has no stripped blob); `git log --format='%G?|%GK|%an|%ae|%ad|%cn|%ce|%cd|%B' --date=raw` is
-      identical between orig and new once hashes are masked; tags' tagger, date and message are identical;
-      `git diff --stat <orig main> <new main>` (with `GIT_ALTERNATE_OBJECT_DIRECTORIES` pointing at orig) shows only
-      the scrubbed lines; `python ~/.claude/bin/leak_history.py` inside `new.git` is clean.
-   f. Check every remote still has the `main` you copied (`git ls-remote`); if one moved, start again from b.
-   g. GitLab protects `main` against force pushes: `glab api -X PATCH projects/Ran-n%2F<repo>/protected_branches/main
-      -f allow_force_push=true`, push, then the same call with `false`. Push from `new.git` to every remote:
-      `git push --force <url> refs/heads/main 'refs/tags/*'` (the global hooks scan the push; never bypass them).
-      Check with `git ls-remote` that each forge now matches.
-   h. Move the working clone onto the new history without touching uncommitted work:
-      `git fetch <scratch>/new.git '+refs/heads/main:refs/rewritten/main' '+refs/tags/*:refs/tags/*'`,
-      `git reset --mixed <new main>`, `git checkout -- <each file the rewrite changed and you didn't edit>`, update
-      every `refs/remotes/<remote>/main`, delete `refs/rewritten/main`, then `git reflog expire --expire=now --all`
-      and `git gc --prune=now`. Tell the paused session it can resume and that every hash after the first changed
-      commit is new.
-9. Rebuild every release asset that was built from an old tree and held a finding (source archives:
-   `git archive <tag> | tar -x`, then the project's build, e.g. `uv build --sdist`), write its `.b3`, and replace
-   the file on every forge without touching the release's date or notes: `gh release upload <tag> --clobber`;
-   GitLab: upload with `curl -H "Authorization: Bearer $(glab config get token --host gitlab.com)" -F file=@...`
-   to `projects/<id>/uploads`, swap the release link, then delete the old upload
-   (`DELETE projects/<id>/uploads/<secret>/<filename>`); Codeberg: delete the asset, upload it again under the
-   same name.
-10. Rotate each leaked secret at its service (a Clavren licence key: revoke it and issue a new one in the Clavren
-    dashboard, which only the user can sign in to, so ask them) and seal the new one in this project's memory
-    (a `reference_*_keys.md` or `*_secret.md` file, sealed with `python ~/.claude/bin/secrets.py seal`).
-11. GitLab keeps the old objects: delete the scrubbed blobs with the GraphQL mutation
-    `projectBlobsRemove(input: {projectPath: "Ran-n/<repo>", blobOids: [...]})` (the ids are every blob in the old
-    history that the new one lacks), delete the pipelines of old commits
-    (`DELETE projects/<id>/pipelines/<id>`, they pin old commits), then
-    `POST projects/<id>/housekeeping?task=prune`. Check a removed blob with `GET projects/<id>/repository/blobs/<id>`;
-    if it is still served a day later, add GitLab to step 12.
-12. GitHub (and GitLab if needed) keeps serving the old commits by hash: write a support request naming the repo,
-    its visibility, the current `main`, the old heads and the scrubbed blob ids, asking them to purge cached views
-    and unreachable objects; the user sends it from their account. Codeberg: no request; delete and recreate the
-    repo by the steps in `~/.claude/memory/feedback_codeberg_purge.md` (snapshot settings and releases, check
-    nothing unrecoverable exists, name the repo and get the user's yes right before the delete, push the branch and
-    tags, recreate each release on its tag oldest first so the dates come back, check the old objects answer 404).
-13. Record the outcome in this project's memory (`project_history_rewrite.md`, indexed in its `MEMORY.md`): what was
-    found, where, what replaced it, the new `main`, and what is still pending.
-
-### Tests
-- No code changes, so no unit tests. Each check is evidence instead:
-  - `python ~/.claude/bin/leak_history.py` exits 0 on the final history.
-  - `gitleaks dir` reports nothing on every folder.
-  - Every committed image has been opened and noted as clean or removed.
-- If the rewrite changed test files, run the project's full test suite on the new working tree: green.
-
-### Docs
-- `CHANGELOG.md` under `[Unreleased]`, **Security**: "Removed leaked <kind> from the repository history" (no value).
-- `.gitleaksignore` comments for each false positive.
-
-### Done when
-- [ ] Every remote's visibility is noted.
-- [ ] `leak_history.py`, `gitleaks dir` and the grep of step 5 report no real finding; false positives are recorded
-      with a reason.
-- [ ] Every image and PDF ever committed was looked at.
-- [ ] Every real finding is gone from history on every forge (`git ls-remote` matches the new history) and from
-      the release assets, with dates, messages, tags and signatures as before.
-- [ ] Every leaked secret is rotated (or the user has been asked to), and the new one is sealed.
-- [ ] GitLab's old blobs are deleted or a request is written; GitHub's support request is written; Codeberg's repo is
-      recreated (old objects 404, every release back with its date).
-- [ ] The working clone sits on the new history with uncommitted work intact; other sessions were told.
-- [ ] The project memory records the result.
-
-## 6. Check the project against the global standards and file the gaps
-
-**Why:** the global rules in `~/.claude/memory/` (indexed in `~/.claude/memory/MEMORY.md`) have grown: every app
-now needs an in-app updater with signed releases, an About section, a portable build and an installer for each
-platform, a README laid out as a landing page, and code that follows SOLID and the design patterns. Projects
-written before a rule existed don't follow it: Orin, for one, wasn't following the design patterns. This repo has
-not been checked against the current rules, so its gaps are unknown. Do this after item 5, so no work starts on a
-history that may still be rewritten.
-
-**Goal:** a written verdict for every global rule (follows it, not applicable and why, or a gap), and every gap
-filed as its own item in this `TODO.md`, each small enough to ship alone, ordered by importance. This item only
-audits and files; the filed items do the work.
-
-### Behaviour
-- Each rule is judged against the code as it is now: read the code, run the app or the tests where that is the only
-  way to know.
-- A rule that doesn't fit this kind of project (a library has no updater, a docs or assets repo has no build) is
-  marked not applicable, with the reason.
-- When this project deliberately differs from a rule, and the project spec (`project_spec.md` in its memory) or a
-  decision records why, that is a documented exception, not a gap; when nothing records it, ask the user with
-  AskUserQuestion whether it is an exception or a gap.
-- Each gap becomes one item written by the `/todo` writing rules (Why, Goal, Behaviour, Out of scope,
-  Implementation, Tests, Docs, Done when), with the rule's file named in its Why.
-
-### Out of scope
-- Fixing the gaps here: each filed item fixes its own.
-- Changing a global rule. If a rule looks wrong for this project, raise it with the user instead of bending it.
-- Other repositories: each has its own copy of this item.
-
-### Implementation
-1. Read `~/.claude/memory/MEMORY.md` and every rule file it lists under Session Behaviour, Git & Version Control,
-   Python Projects (when this is a Python project), Repository Setup, Code Quality, API Design (when it has an
-   API) and UI (when it has a UI), plus this project's `project_spec.md`.
-2. Check the project, rule by rule, and write the verdict in a table in this item's working notes (not committed):
-   - **App standards:** `feedback_app_consistency.md`, `feedback_universal_behaviours.md` (clean shutdown on every
-     quit path), `feedback_about_section.md`, `feedback_in_app_updater.md` (GitHub + GitLab check, minisign-format
-     signature + BLAKE3 proof before download, self-replace, restart, signing tool, tests, bridge from an older updater),
-     `feedback_build_matrix.md` (portable + installer per platform, names `<app>-<version>-<target>-portable|setup`,
-     `.b3` + `.minisig`, tag-driven draft release, per-user installer and its test),
-     `feedback_versioned_build_filenames.md`, `feedback_releases.md`, `feedback_persist_all_settings.md`.
-   - **Repository:** `feedback_new_repo_scaffold.md`, `reference_license.md` (PayBack License, never MIT or Apache),
-     `reference_readme_layout.md`, `reference_contributing_layout.md`, `reference_contributors_layout.md`,
-     `feedback_changelog.md`, `feedback_site_organization.md`, `feedback_git_remotes.md` (`main`, all three forges
-     over SSH).
-   - **Code:** `feedback_clean_code.md` (SOLID, GoF patterns where they fit, DRY, files under about 200 lines,
-     functions under about 20; list the worst offenders with their sizes), `feedback_source_organization.md`,
-     `feedback_logging.md`, `feedback_no_silent_failure.md` (grep for bare `except`, swallowed errors),
-     `feedback_parallel_code.md`, `feedback_regression_safety.md`, `feedback_database_bcnf.md`,
-     `feedback_no_future_imports.md`, `feedback_file_headers.md`, `feedback_python_projects.md` and
-     `reference_pyproject_scaffold.md` (ruff, line length 120), `reference_preferred_stack.md`.
-   - **Tests:** `feedback_tests.md` (every type in its checklist, coverage gate), `feedback_tests_rendered_ui.md`,
-     `feedback_ui_tests_no_input_hijack.md`, `feedback_ui_tests_hidden.md`; run the suite with coverage and note
-     the figure.
-   - **UI and text:** `feedback_i18n_completeness.md`, `feedback_ui_inline_editing.md`,
-     `feedback_ui_disabled_buttons.md`, `feedback_ui_cta_hierarchy.md`.
-3. For each gap, add an item at the end of this file with `/todo` (one rule per item, or one area of the code per
-   item for a large refactor), in this order: security and data loss first, then the updater and releases, then
-   tests, then code structure, then docs and layout. Put the rule file in each item's Why.
-4. Reply to the user with the table's gaps and the new item numbers.
-
-### Tests
-- None for this item: it changes no code. Each filed item lists its own tests.
-
-### Docs
-- None for this item. Changelog: none (an audit changes nothing).
-
-### Done when
-- [ ] Every rule file in the groups of step 2 has a verdict: follows, not applicable (with reason), exception (with
-      where it is recorded) or gap.
-- [ ] Every gap is filed as its own item in this `TODO.md`, in the order of step 3, with the Index updated.
-- [ ] The test suite's coverage figure is noted.
-- [ ] The user has the list of gaps and item numbers.
 
 ## 7. Encrypt the release signing key with GPG and shred the plain key files
 
@@ -401,3 +163,588 @@ changes.
 - [ ] The four plain key files were shredded and `ls` shows none of them.
 - [ ] A scratch file signed through the GPG pipe passes `vitralis-sign verify`.
 - [ ] The project memory records the `.gpg` location.
+
+## 9. Give every window a light look beside the dark one
+
+**Why:** `~/.claude/memory/feedback_ui_light_and_dark.md`: every screen has a light and a dark version, following
+the OS until the user picks a theme. Vitralis's windows (toolbar, Settings, About, Snapshots, colour picker, licence
+window, tray menu) are dark only: `src/vitralis/styles.py` and `widgets.py` hard-code the dark panel, and `icons.py`
+always picks `breren-logo-dark.svg`. On 2026-11-23 the user confirmed this is a gap, not an exception.
+**Goal:** with Windows set to light apps, Vitralis's windows are light; with dark apps, dark. Settings has a
+**Theme** choice (System, Light, Dark), saved between runs.
+
+### Behaviour
+- Default **System**: read `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme`
+  (1 = light) at start, and again when Qt reports a colour-scheme change (`QStyleHints.colorSchemeChanged`).
+- A choice other than System is saved in `settings.json` and wins over the OS; System is never saved as a pick.
+- Every text keeps at least 4.5:1 contrast on its background in both looks; disabled buttons stay visibly dimmed.
+- About shows the Breren logo in its light colours in the light look (Qt ignores the SVG's media query) and
+  `breren-logo-dark.svg` in the dark one.
+- The drawing on the overlay doesn't change with the theme.
+
+### Out of scope
+- New colours for the drawing palette. The landing page (it already has its own toggle).
+
+### Implementation
+1. `src/vitralis/styles.py`: turn the colours into two palettes of named roles (background, panel, text, muted text,
+   accent, danger, disabled) and build each style sheet from the active palette.
+2. A theme module (`src/vitralis/theme.py`): the active scheme, the OS reading, the saved choice, and a signal open
+   windows listen to so they restyle at once.
+3. `widgets.py`, `toolbar.py`, `settings.py`, `about.py`, `snapshots.py`, `color_picker.py`, `licence/window.py`,
+   `tray.py`: take colours from the palette, never literals.
+4. `icons.py` and `media/logo/`: `breren-logo-light.svg`, the original's shapes unchanged with only its light colours
+   (`#33302e`, `#4a4542`, `#635d59`, `#6b4423`, from `feedback_about_section.md`), chosen per scheme.
+5. Settings: a **Theme** row (System, Light, Dark), translated in every language of `translations.py`.
+
+### Tests
+- Unit: OS reading (1, 0, value missing), saved choice over the OS, System never saved.
+- Rendered (`tests/rendered`): every window in both schemes, set explicitly; each asserts the scheme's background
+  colour and text contrast of at least 4.5:1. New baselines for the light look, each opened and checked before approval.
+- The i18n test covers the new strings.
+
+### Docs
+- `docs/user-guide.md` (Settings › Theme). Changelog: "Added a light look that follows Windows' app mode, and a
+  Theme choice in Settings".
+
+### Done when
+- [ ] Every window has both looks and follows the OS by default.
+- [ ] The Theme choice is saved and restored.
+- [ ] Rendered tests cover both schemes for every window; baselines reviewed.
+
+## 10. Add the opt-in `desktop_real` real-input test group
+
+**Why:** `~/.claude/memory/feedback_ui_tests_no_input_hijack.md`: every app with a UI has a `desktop_real` group
+that uses the real mouse and keyboard for what posted messages can't prove. Vitralis has `desktop` (rendered, hidden
+window) but no `desktop_real` marker or tests.
+**Goal:** `uv run pytest -m desktop_real` runs a short group that drives the real cursor and keys; it never runs by
+default and must pass before a version bump.
+
+### Behaviour
+- One test per gesture where Windows or Qt reads real input: dragging a panel by its body and the place being
+  remembered, the global `F8` hotkey (the `keyboard` hook only sees real key events), drawing a stroke with the real
+  mouse, the tray icon's click and menu, the first click on an unfocused toolbar.
+- Each test restores the cursor position and clipboard in teardown; the window is shown (not cloaked) for this group.
+- Before starting, the run prints that it takes over the mouse and keyboard.
+
+### Out of scope
+- Anything posted messages already prove (stays in `desktop`).
+
+### Implementation
+1. `pyproject.toml`: register the `desktop_real` marker and add it to the deselection in `addopts`.
+2. `tests/rendered/real_input.py`: `SendInput` / `SetCursorPos` helpers through `ctypes`, saving and restoring the
+   cursor and clipboard.
+3. `tests/rendered/test_real_input.py`: the gestures above, each with a docstring saying why a posted message can't
+   prove it.
+
+### Tests
+- The group itself; run it once and note the result.
+
+### Docs
+- `docs/development.md` next to the test commands: what the group does and that it takes over input. Changelog: none.
+
+### Done when
+- [ ] `-m desktop_real` runs and passes; the default run doesn't include it.
+- [ ] Cursor and clipboard are as before after the run.
+
+## 11. Mark regression and snapshot tests and cover the untested lines
+
+**Why:** `~/.claude/memory/feedback_tests.md` lists `regression` and `snapshot` markers and wants every line and
+branch covered, except `if __name__ == "__main__":` guards. Vitralis has neither marker (regression guards are only
+comments, e.g. `tests/licence/test_rules.py:220`), and on 2026-11-23 coverage was 97.08 % with gaps: `hotkeys.py`
+59 % (lines 48-59, 140-161, 175-186), `version.py` 67 % (29-35), `build.py` 77 % (`main`), `installed.py` 93 %,
+`licence/window.py` 92 %, `app.py` 96 %, `toolbar.py` 96 %.
+**Goal:** both markers exist and tag their tests; every line and branch is covered or deleted; `fail_under` is
+raised to the new whole-number total.
+
+### Behaviour
+- Every test whose docstring or comment says "Regression guard" carries `@pytest.mark.regression`.
+- The rendered whole-window baseline comparisons carry `@pytest.mark.snapshot`.
+
+### Out of scope
+- New test types (item 10 adds `desktop_real`).
+
+### Implementation
+1. `pyproject.toml`: register `regression` and `snapshot`.
+2. Grep `Regression guard` in `tests/` and mark each; mark the baseline tests in `tests/rendered/test_rendered.py`.
+3. `uv run pytest --cov --cov-report=term-missing`; for each missing line write a test, or delete the code if
+   nothing calls it (grep first). `hotkeys.py`: fake the `keyboard` module. `version.py`: no `_version.py` and no
+   metadata. `build.py`: `main` with `run_step`, `png_to_ico` and `build_exe` monkeypatched.
+4. Raise `fail_under` in `[tool.coverage.report]` to the new total.
+
+### Tests
+- The new tests above.
+
+### Docs
+- `docs/development.md` test commands list the markers. Changelog: none.
+
+### Done when
+- [ ] Both markers registered and used.
+- [ ] `term-missing` shows only allowed gaps; `fail_under` raised.
+
+## 12. Turn on the clean-code lint limits with a shrinking list of known offenders
+
+**Why:** `~/.claude/memory/feedback_clean_code.md` and `reference_lint_configs.md` fix the limits (functions 40
+code lines, complexity 10, nesting 3, parameters 4, no boolean flag parameters, files 500 lines) and want the linter
+to enforce them. Vitralis's ruff config selects only `E, F, I, B, UP, SIM`, without `preview = true`. On 2026-11-23
+the extra rules found in `src/`: 3 `C901`, 18 `PLR0915`, 10 `PLR0913`, 23 `PLR0917`, 8 `PLR1702`, 2 `PLR0911`,
+1 `PLR0912` and 68 `FBT`.
+**Goal:** `uv run ruff check` and CI enforce the limits; every current offender is listed in one place, and items
+14-21 empty that list.
+
+### Behaviour
+- New code that breaks a limit fails `ruff check` and CI.
+- Each known offender is a `per-file-ignores` entry with a comment naming the item that removes it.
+
+### Out of scope
+- Fixing the offenders (items 14-21).
+
+### Implementation
+1. `pyproject.toml` `[tool.ruff]`: `preview = true`; add `C901`, `PLR0911`-`PLR0917`, `PLR1702`, `FBT`, `RUF100`,
+   `PGH004` to `select`; `[tool.ruff.lint.mccabe] max-complexity = 10`; `[tool.ruff.lint.pylint]` with
+   `max-args = 4`, `max-positional-args = 3`, `max-statements = 25`, `max-branches = 10`, `max-nested-blocks = 3`,
+   `max-locals = 10`.
+2. Run it; add each offending file's codes to `per-file-ignores`, each with `# item <n>`.
+3. File size: add `pylint --disable=all --enable=C0302 --max-module-lines=500 src tests` to
+   `.github/workflows/ci.yml`, with the files over 500 lines listed as known until items 15-18 and 21 split them.
+4. A CI step failing on a `# noqa: CODE` without a reason (grep `# noqa: [A-Z0-9, ]+$`).
+
+### Tests
+- CI runs the new checks; `ruff check` is clean with the list in place.
+
+### Docs
+- `docs/development.md`: the limits and where the known list lives. Changelog: none.
+
+### Done when
+- [ ] The rules are on; the known list is the only exception; CI runs both checks.
+
+## 13. Move the code into the approved Python + PyQt skeleton
+
+**Why:** `~/.claude/memory/feedback_source_organization.md` has an approved skeleton for Python + PyQt since 2026-11-24
+(one distribution, `src/<app>/{app,model,ui,platform,tools}`, boundaries checked by `import-linter`). Vitralis is a flat
+`src/vitralis/` with two sub-packages (`licence`, `updates`) that each mix model, UI and platform code. Do this before
+items 14-21, so each split lands in its final place, and before item 9 (the theme).
+**Goal:** every module sits in its layer, `lint-imports` passes in CI and in a test, and nothing users see changes.
+
+### Behaviour
+- The app, the exe, `vitralis-sign` and `vitralis-asset-name` behave exactly as before; rendered baselines unchanged.
+- `src/vitralis/media/` stays where it is (README images and the build use those paths), and so do the generated
+  `_version.py` and `_release.py` (`.gitignore` names them).
+- Files are moved with `git mv`, so their history follows.
+
+### Out of scope
+- Splitting files or functions (items 14-21), except where a module mixes layers (step 3).
+
+### Implementation
+1. Add `import-linter` to the dev group. Contracts in `pyproject.toml`: layers `app > ui > model > platform`; `model`
+   and `platform` never import `PyQt6.QtWidgets`; `tools` imports only `model`; nothing imports `tools`.
+2. Move each module (tests move to mirror it):
+   - `app/`: `app.py` (`main`), the wiring of `licence/__init__.py` (`build_licence`) and `updates/__init__.py`
+     (`build_updates`): `__init__.py` files hold no code.
+   - `model/drawing/`: `models`, `persistence`. `model/settings/`: the store half of `settings`.
+     `model/licence/`: `rules`, `ports`, `client`, `crypto`, `server`, `store`, `messages`, `gate`.
+     `model/updates/`: `rules`, `target`, `check`, `sources`, `http`, `download`, `install`, `checker`, `messages`,
+     `signature/`. `model/i18n/`: `translations`. `model/release/`: `version`. `model/assets/`: the folder and file
+     names of `icons` (`LOGO_FOLDER`, `BUNDLED_FOLDERS`, `APP_LOGO`, `media_base`, `logo_path`), which the build needs.
+   - `ui/shared/`: `styles`, `widgets`, the drawing half of `icons`. `ui/workspace/`: `toolbar`, `tray`.
+     `ui/canvas/`: `canvas`, `renderer`. `ui/settings/`: the window half of `settings`. `ui/licence/`: `window`,
+     `look`, `section`. `ui/updates/`: `section`. One package each for `about`, `snapshots`, `color_picker`.
+   - `platform/`: `hotkeys`, `single_instance`, `installed`, `net`, `background`.
+   - `tools/`: `build`, `build_exe`, `sign`, and `asset_name_main` from `updates/target.py`.
+3. Where a module would break a contract, split it: `installed.py` imports `updates.rules` (pass the parsed version
+   in); `licence/store.py` holds DPAPI (`ctypes`) calls and `updates/install.py` process calls (move those to
+   `platform/`); `settings.py` is both store and window.
+4. Rewrite every import and every `monkeypatch`/`caplog` string naming a moved module (grep `vitralis.` in `src` and
+   `tests`); `[project.scripts]`, `per-file-ignores` and coverage `omit` in `pyproject.toml`; `.github/workflows`,
+   `docs/development.md`, `docs/design-decisions.md` and `CONTRIBUTING.md` (they name `src/vitralis/translations.py`,
+   `installed.py`, `updates/`, `sign.py`). `media_base()` must still find `src/vitralis/media` from its new depth.
+5. Run `lint-imports`, ruff, the default and `desktop` suites, and `uv run build --no-installer`; start the exe.
+
+### Tests
+- A test running the import-linter contracts. The existing suites pass with the same test count and coverage gate.
+
+### Docs
+- `docs/development.md` repository layout; `docs/design-decisions.md`: the skeleton and its one deviation (contracts
+  instead of separate packages). Changelog: none.
+
+### Done when
+- [ ] Every module in its layer; `lint-imports` green in CI and as a test.
+- [ ] Default and rendered suites green with the same count; the exe builds, starts and shows its pictures.
+
+## 14. Split `app.main` into start-up steps
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`: functions over 40 code lines are split; complexity at most 10.
+`main` in `src/vitralis/app.py` (line 348) is 78 lines, complexity 13, 60 statements.
+**Goal:** `main` reads as a short list of named steps, each within the limits; behaviour unchanged.
+
+### Behaviour
+- The start-up order stays exactly as today (logging first, single-instance check, licence gate, windows, timers,
+  quit wiring); every quit path still shuts down cleanly.
+
+### Out of scope
+- The other functions of `app.py`.
+
+### Implementation
+1. Extract each phase of `main` into a named function in `app.py` (or its place in item 13's layout).
+2. Remove `app.py`'s `C901`/`PLR0915` entries from item 12's known list.
+
+### Tests
+- `tests/test_app.py`: the existing entry-point tests pass; add one asserting the step order with the steps
+  monkeypatched.
+
+### Docs
+- None. Changelog: none (refactor).
+
+### Done when
+- [ ] `main` and each step are within the limits; tests green; the known list is shorter.
+
+## 15. Split `toolbar.py` by part of the toolbar
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`: files over 500 lines are split. `src/vitralis/toolbar.py` is
+944 lines: `_DotButton`, `_TitleHeader` (48-line `__init__`) and `Toolbar` (61-line `__init__`) with the mode, tool,
+colour, size, panel and snapshot wiring.
+**Goal:** a toolbar package whose modules each hold one part (header, mode buttons, tool grid, colour and size,
+bottom row, the `Toolbar` shell), none over about 200 lines; behaviour and look unchanged.
+
+### Behaviour
+- Rendered baselines unchanged; the fixed toolbar width and the centred title (project memories
+  `feedback_toolbar_size.md`, `feedback_title_centered.md`) still hold.
+
+### Out of scope
+- New toolbar features.
+
+### Implementation
+1. One module per part, in item 13's layout.
+2. Update every import (`grep -rn "vitralis.toolbar\|from vitralis import toolbar" src tests`).
+3. Remove `toolbar.py` from item 12's known lists.
+
+### Tests
+- All toolbar tests and the rendered suite (`-m desktop`) pass unchanged.
+
+### Docs
+- `docs/development.md` repository layout. Changelog: none.
+
+### Done when
+- [ ] No toolbar module over the limits; rendered baselines unchanged.
+
+## 16. Move each language's translations into its own module
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`: files over 500 lines are split or carry a written reason.
+`src/vitralis/translations.py` is 1230 lines: one `_TRANSLATIONS` dict holding every language.
+**Goal:** a `translations` package with one module per language (Galego, Español, Português, Français, Deutsch,
+中文, 日本語) plus the lookup, each well under 500 lines; lookups unchanged.
+
+### Behaviour
+- Every key in every language exactly as today; English stays the fallback.
+
+### Out of scope
+- New strings or languages.
+
+### Implementation
+1. Generate each module from the current dict with a throwaway script, so no text is retyped; the package
+   `__init__` builds the same mapping.
+2. Move the `E501` per-file ignore to the new modules.
+
+### Tests
+- `tests/test_translations.py` passes; before deleting the old module, a one-off check that the new mapping equals
+  the old one key for key.
+
+### Docs
+- `docs/development.md` (where translations live). Changelog: none.
+
+### Done when
+- [ ] One module per language; identical lookups; tests green.
+
+## 17. Split `settings.py` into the settings store and the Settings window
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`: files over 500 lines are split; one concern per module.
+`src/vitralis/settings.py` is 727 lines holding the saved-settings store (`SettingsManager` and helpers), the key
+capture button (`_KeyCapture`) and the window (`SettingsWindow`, whose `__init__` takes 5 parameters).
+**Goal:** the store (model), the key capture control and the window (UI) in separate modules, each within the limits.
+
+### Behaviour
+- The `settings.json` format and every behaviour unchanged.
+
+### Out of scope
+- New settings.
+
+### Implementation
+1. Split along those three lines (in item 13's layout); update every import.
+2. Replace `SettingsWindow.__init__`'s 5 parameters with a parameter object.
+3. Shrink item 12's known lists.
+
+### Tests
+- `tests/test_settings_manager.py`, `tests/test_settings_window.py` and the rendered suite pass.
+
+### Docs
+- `docs/development.md` layout. Changelog: none.
+
+### Done when
+- [ ] Three modules within the limits; tests green.
+
+## 18. Split `licence/client.py` into the licence and its background checks
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`. `src/vitralis/licence/client.py` is 541 lines: `Licence`
+(5-parameter `__init__`, 42-line `activate`, two more methods over 25 statements) and `LicenceChecks` (timer and
+listeners) in one module.
+**Goal:** `Licence` and `LicenceChecks` in separate modules, every method within the limits.
+
+### Behaviour
+- Every licence outcome and message unchanged.
+
+### Out of scope
+- Clavren protocol changes.
+
+### Implementation
+1. Move `LicenceChecks` to `licence/checks.py`; split `activate` and the two long methods into named steps.
+2. A parameter object for `Licence.__init__`; update callers (`grep -rn "Licence(" src tests`).
+3. Shrink item 12's known lists.
+
+### Tests
+- `tests/licence/` passes unchanged; its 100 % coverage stays.
+
+### Docs
+- None. Changelog: none.
+
+### Done when
+- [ ] Both modules within the limits; licence tests green at 100 %.
+
+## 19. Break the long window-building methods into named sections
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`: functions over 40 code lines are split. On 2026-11-23:
+`snapshots.py` `_build_ui` 70 lines, `about.py` `_build_ui` 61, `updates/checker.py` `install` 61,
+`updates/section.py` `__init__` 58, `licence/section.py` `__init__` 43, `color_picker.py`'s builder (33 statements),
+`renderer.py` `render_stroke` 41 lines with complexity 11.
+**Goal:** each is a short method calling one helper per section of its window (or step), all within the limits.
+
+### Behaviour
+- Look and behaviour unchanged (rendered baselines identical).
+
+### Out of scope
+- `toolbar.py` (item 15), `settings.py` (item 17).
+
+### Implementation
+1. For each method, extract one helper per visual section or step, named after it.
+2. `render_stroke`: one function per stroke kind, chosen through a table.
+3. Shrink item 12's known list.
+
+### Tests
+- Existing unit and rendered tests pass; the renderer tests cover each stroke kind.
+
+### Docs
+- None. Changelog: none.
+
+### Done when
+- [ ] Every listed method within the limits; baselines unchanged.
+
+## 20. Replace boolean flag parameters and long parameter lists
+
+**Why:** `~/.claude/memory/feedback_clean_code.md`: no boolean flag parameters, at most 4 parameters. On 2026-11-23
+ruff found 35 `FBT001` and 13 `FBT002` (e.g. `app.py:76`, `canvas.py:226`, `persistence.py:147`, `renderer.py:16`,
+`licence/store.py:43`) and `PLR0913` in `single_instance.py:69` and other files not covered by items 17-18.
+**Goal:** no flag parameter or over-long parameter list remains; item 12's `FBT`, `PLR0913` and `PLR0917` entries
+are gone.
+
+### Behaviour
+- Unchanged. A Qt slot that receives a `bool` from its signal (`toggled(bool)`) keeps it, with a `# noqa` reason.
+
+### Out of scope
+- Files handled by items 17-18.
+
+### Implementation
+1. For each finding: split into two named functions, or pass an enum or a parameter object.
+2. Update every call site (grep each name).
+
+### Tests
+- Existing tests pass, updated to the new names.
+
+### Docs
+- None. Changelog: none.
+
+### Done when
+- [ ] `ruff check` is clean without `FBT`/`PLR0913`/`PLR0917` ignores, apart from the documented Qt slots.
+
+## 21. Split the test files over 500 lines
+
+**Why:** `~/.claude/memory/feedback_clean_code.md` applies to tests too. Over 500 lines on 2026-11-23:
+`tests/test_toolbar_overlay.py` 1054, `tests/test_app.py` 846, `tests/licence/test_client.py` 820,
+`tests/test_persistence.py` 643, `tests/test_settings_manager.py` 594.
+**Goal:** each split by the behaviour it covers into files of at most about 300 lines, with the same tests passing.
+
+### Behaviour
+- The same test count and coverage.
+
+### Out of scope
+- New tests.
+
+### Implementation
+1. Split each by concern (e.g. toolbar: modes, tools, colours, panels); shared fixtures to a `conftest.py`.
+2. Compare `pytest --collect-only -q | tail -1` before and after.
+
+### Tests
+- The suite itself: same count, green.
+
+### Docs
+- None. Changelog: none.
+
+### Done when
+- [ ] No test file over 500 lines; same count, green.
+
+## 22. Bring `pyproject.toml` up to the project scaffold
+
+**Why:** `~/.claude/memory/reference_pyproject_scaffold.md` requires `authors`, `license-files`, the `hatchling`
+build backend, and `[tool.ruff]` with `src = ["src"]`, `preview = true`, `target-version = "py314"` alongside
+`requires-python = ">=3.14"`. Vitralis has no `authors` or `license-files`, builds with `setuptools`, targets 3.13,
+and its ruff config lacks `src` and `preview`.
+**Goal:** `pyproject.toml` matches the scaffold, the wheel and sdist hold the same files as before, and the exe builds.
+
+### Behaviour
+- `uv build` packs the same files (media included) as today; `uv run build` still works.
+- Python 3.14 only if PyQt6, `keyboard`, `cryptography`, `blake3` and PyInstaller support it (the 1.3.0 tree built
+  on 3.14 on 2026-11-23); if one doesn't, keep 3.13 and record why in `docs/development.md`.
+
+### Out of scope
+- Item 12's lint rules (same table, separate item).
+
+### Implementation
+1. `[project]`: `authors = [{ name = "Ran#" }]`, `license-files = ["LICENSE"]`.
+2. `[build-system]` hatchling; `[tool.hatch.build.targets.wheel] packages = ["src/vitralis"]`, media included.
+3. Ruff `src` and `preview`; the Python version as above; `uv lock`; the Python versions in `.github/workflows/`.
+4. Compare `unzip -l` of the old and new wheel and `tar -tzf` of the old and new sdist.
+
+### Tests
+- The full suite on the chosen Python; `uv run build --no-installer` succeeds and the exe starts.
+
+### Docs
+- `docs/development.md` prerequisites. Changelog: "Changed the minimum Python to 3.14" if it changes.
+
+### Done when
+- [ ] Scaffold fields present; same packaged files; suite and build green.
+
+## 23. Move logging setup into its own module with a level variable and an isolated logger tree
+
+**Why:** `~/.claude/memory/feedback_logging.md`: a logging module configures the app's logger tree with
+`%(asctime)s [%(levelname)-8s] %(name)s: %(message)s` and `datefmt="%Y-%m-%d %H:%M:%S"`, the level from a setting
+(default INFO), `propagate = False` on the app logger, and no `print()`. Vitralis sets up logging inside `app.py`
+(`setup_logging`: `basicConfig` on the root logger, format `%(asctime)s %(levelname)s %(name)s: %(message)s`, no level
+setting), and `build.py` / `build_exe.py` report progress with `print()`.
+**Goal:** a logging module (`src/vitralis/logging_setup.py`, or where item 13 puts it) does the setup to the rule,
+and the build reports through a logger.
+
+### Behaviour
+- `vitralis.log` keeps rotating as now; the quietened third-party loggers stay quiet.
+- `VITRALIS_LOG_LEVEL=DEBUG` turns on debug lines; an unknown value logs a warning and uses INFO.
+- `vitralis-sign` and `vitralis-asset-name` keep printing their results to stdout (their output, not logging).
+
+### Out of scope
+- What each module logs.
+
+### Implementation
+1. Move `setup_logging` and its constants out of `app.py`; attach the handlers to the `vitralis` logger with
+   `propagate = False` instead of `basicConfig`.
+2. Read the level from `VITRALIS_LOG_LEVEL`.
+3. `build.py`, `build_exe.py`: a `vitralis.build` logger with a console handler instead of `print()`.
+
+### Tests
+- Unit: level from the variable, a bad value, propagation off, the format; `caplog` on the build's failure path.
+
+### Docs
+- `docs/development.md` (the variable). Changelog: "Added `VITRALIS_LOG_LEVEL` to choose how much Vitralis logs".
+
+### Done when
+- [ ] Setup in its own module, to the rule; no `print()` outside the CLI tools' results.
+
+## 24. Serve the landing page from `public/` instead of `docs/`
+
+**Why:** `~/.claude/memory/feedback_site_organization.md`: files served to visitors sit in one folder (e.g.
+`public/`), apart from the repo's docs. GitHub Pages serves `main:/docs` (`gh api repos/Ran-n/vitralis/pages`), so
+`docs/index.html` and `docs/assets/` share a folder with `development.md`, `user-guide.md` and `design-decisions.md`,
+which Pages serves too. A `pages` branch (local `bd58f8b`, Codeberg `d308186`) holds an older copy of the site.
+**Goal:** the site lives in `public/` and is published from there on every forge that serves it, at the same URLs;
+`docs/` holds only documentation.
+
+### Behaviour
+- The site's URLs stay the same (the project memory `reference_page_handoff.md` lists them; other pages link there).
+- The Markdown docs are no longer served as site pages.
+
+### Out of scope
+- The site's content and look.
+
+### Implementation
+1. The user agreed on 2026-11-24 to switch GitHub Pages to Actions, but only when the work is pushed: prepare
+   everything first and flip the setting then.
+2. `git mv docs/index.html docs/assets public/`; fix every link to `docs/assets/` (README images included).
+3. `.github/workflows/pages.yml`: upload `public/` with `actions/upload-pages-artifact` and deploy it; switch the
+   repo's Pages source to GitHub Actions.
+4. Find how GitLab and Codeberg serve the site today (the `pages` branch); publish `public/` there the same way, or
+   through each forge's Pages mechanism, keeping the URLs.
+5. Check every URL in `reference_page_handoff.md` answers 200 with the new page.
+
+### Tests
+- None in pytest; evidence: each Pages URL serves the new build.
+
+### Docs
+- `docs/development.md` repository layout. Changelog: none (same site).
+
+### Done when
+- [ ] `docs/` holds no served file; the site is served from `public/` at the same URLs on every forge.
+
+## 25. Drop trailing full stops from the unreleased changelog entries
+
+**Why:** `~/.claude/memory/feedback_changelog.md`: one bullet per change, past tense, no trailing period. The
+`[Unreleased]` entries of `CHANGELOG.md` are full sentences ending in a period, some running to several lines.
+**Goal:** the `[Unreleased]` entries follow the rule; released sections stay as published.
+
+### Behaviour
+- A long entry is split into tight one-change bullets rather than just losing its period.
+
+### Out of scope
+- Released versions' sections.
+
+### Implementation
+1. Rewrite each `[Unreleased]` bullet: past tense, no trailing period, one change each.
+
+### Tests
+- None.
+
+### Docs
+- `CHANGELOG.md` itself. Changelog: none.
+
+### Done when
+- [ ] Every `[Unreleased]` bullet follows the rule.
+
+## 26. Finish the standards audit: a verdict for every rule
+
+**Why:** the audit of 2026-11-23 (the source of items 9-25) filed the gaps it found, but not every rule file got a
+verdict: it checked structure, lint, logging, tests, forges and the README by grep and by reading parts of the code.
+**Goal:** every rule file has a written verdict (follows, not applicable, exception with where it is recorded, or gap),
+and every further gap is its own item here.
+
+### Behaviour
+- Known intermittent rendered test: `test_a_snapshot_is_saved_by_name_and_loaded_back` read an empty
+  `snapshot_name` right after typing (2026-11-24, busy disk; 3 of 3 reruns passed): find out why and file it.
+- Already settled: About is its own window (documented exception, `docs/design-decisions.md` section 2); no updater
+  bridge is needed (1.3.0 had no updater); the release asset's folder-path leak is fixed.
+- Still to judge against the code: `feedback_in_app_updater.md` section by section, `feedback_build_matrix.md`,
+  `feedback_about_section.md`, `feedback_persist_all_settings.md`, `feedback_universal_behaviours.md`,
+  `feedback_i18n_completeness.md`, `feedback_ui_disabled_buttons.md`, `feedback_ui_inline_editing.md`,
+  `feedback_parallel_code.md`, `feedback_regression_safety.md`, `feedback_new_repo_scaffold.md`,
+  `reference_license.md`, `reference_readme_layout.md`, `reference_contributing_layout.md`,
+  `reference_contributors_layout.md`, `feedback_tests.md` type by type, `feedback_tests_rendered_ui.md`,
+  `feedback_ui_tests_hidden.md`.
+
+### Out of scope
+- Fixing what it finds (its own items).
+
+### Implementation
+1. Read each rule whole and the code it covers; write the verdict with the file and line that prove it.
+2. A deliberate difference nothing records: ask the user (AskUserQuestion).
+3. File each gap as an item; give the user the table.
+
+### Tests
+- None: no code changes. Run `-m desktop` and note the result.
+
+### Docs
+- None. Changelog: none.
+
+### Done when
+- [ ] Every rule above has a verdict with evidence; every gap is an item; the user has the table.
