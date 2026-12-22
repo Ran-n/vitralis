@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/08/04 12:03:36.212196
-+ Revised: 	2026/12/22 10:34:28.968280
++ Revised: 	2026/12/22 12:34:44.160152
 -->
 
 # Changelog
@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- The CI checks (locked install, format check, lint, and the tests with the coverage gate) moved from the GitHub and GitLab workflow files into `packaging/ci.sh`, so `bash packaging/ci.sh` runs exactly what CI runs before a push
+- GitLab's lint job uses the locked ruff version instead of a separately pinned one
 
 ## [1.4.0] - 2026-12-22
 

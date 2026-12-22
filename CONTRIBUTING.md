@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/08/04 12:07:07.959602 )
-[//]: # (+ Revised: 	2026/11/15 16:41:05.218969 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/08/04 12:07:07.959602
++ Revised: 	2026/12/22 12:34:44.198955
+-->
 
 Thank you for your interest in contributing.
 
@@ -51,9 +51,10 @@ Open an issue with:
 
 1. Fork the repository
 2. Branch from `main`
-3. Make your change, with tests; `uv run pytest --cov` must pass, coverage
-   gate included, and so must `uv run ruff format --check .` and
-   `uv run ruff check .` (CI runs all three; the live license test runs only
+3. Make your change, with tests; run `bash packaging/ci.sh` before you push
+   (the locked install, the format check, the lint and the tests with the
+   coverage gate, which is what CI runs; see
+   [docs/development.md](docs/development.md#tests)). The live license test runs only
    with `-m live` and `VITRALIS_LICENCE_TEST_KEY`; never commit a license
    key). A change to what a window looks like or does on a click also runs
    `uv run pytest -m desktop --no-cov` (the real windows, on Windows; see

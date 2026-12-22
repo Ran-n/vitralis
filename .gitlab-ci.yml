@@ -1,15 +1,19 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/22 12:34:26.088742
+#+ Revised: 	2026/12/22 12:34:44.127611
+# ------------------------------------------------------------------------------
+
 stages:
   - check
   - deploy
 
-# the tests need Windows (see .github/workflows/ci.yml); the linter runs anywhere
+# the tests need Windows (see .github/workflows/ci.yml); the lint runs anywhere. The checks are packaging/ci.sh.
 lint:
   stage: check
   image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
   script:
-    # the version uv.lock pins: a newer ruff may format differently
-    - uvx ruff@0.15.12 format --check .
-    - uvx ruff@0.15.12 check .
+    - bash packaging/ci.sh lint
 
 pages:
   stage: deploy

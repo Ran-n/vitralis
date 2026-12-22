@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/15 16:41:04.658676
-+ Revised: 	2026/12/22 10:33:54.590997
++ Revised: 	2026/12/22 12:38:05.998037
 -->
 
 # Developing Vitralis
@@ -51,6 +51,7 @@ Windows account. Run from source, Vitralis is a build from source: it never chec
 | `src/vitralis/licence` | the license gate and its Clavren client |
 | `src/vitralis/updates` | the updater: rules, release target and file names, signatures, forges, download, install, its Settings section |
 | `src/vitralis/sign.py` | `vitralis-sign`, the release signing tool |
+| `packaging/ci.sh` | the CI checks (locked install, format, lint, tests with the coverage gate), which CI and a local `bash packaging/ci.sh` both run |
 | `packaging/windows` | the Inno Setup installer, `build-installer.ps1` and `test-installer.ps1` |
 | `tests` | the tests; `tests/rendered` drives the real windows, `tests/updates/golden` holds the forges' answers |
 | `tests/rendered/baselines` | the reviewed pictures of the real windows, which are also the README's pictures (`hero.png`, drawn by `tests/rendered/hero.py`, is its first) |
@@ -62,12 +63,13 @@ Windows account. Run from source, Vitralis is a build from source: it never chec
 uv run pytest
 ```
 
-With the coverage gate (branch coverage of `src/vitralis`, as CI runs it), and the linter:
+Before you push, run the checks CI runs:
 
 ```
-uv run pytest --cov
-uv run ruff format --check . && uv run ruff check .
+bash packaging/ci.sh
 ```
+
+It does a locked install (`uv sync --locked`), then the format check and the linter, then the tests with the coverage gate (branch coverage of `src/vitralis`). GitHub runs all of it on Windows; GitLab's Linux runner runs `bash packaging/ci.sh lint`, the install, format check and lint, because the tests need Windows. CI's only extra is the setup of its runner (checkout, uv); the checks themselves are the script's.
 
 The tests never touch your own `%APPDATA%\Vitralis`: each one gets a data folder of its own.
 
