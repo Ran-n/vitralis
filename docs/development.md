@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/15 16:41:04.658676
-+ Revised: 	2026/12/22 12:38:05.998037
++ Revised: 	2026/12/22 16:00:39.781457
 -->
 
 # Developing Vitralis
@@ -69,7 +69,7 @@ Before you push, run the checks CI runs:
 bash packaging/ci.sh
 ```
 
-It does a locked install (`uv sync --locked`), then the format check and the linter, then the tests with the coverage gate (branch coverage of `src/vitralis`). GitHub runs all of it on Windows; GitLab's Linux runner runs `bash packaging/ci.sh lint`, the install, format check and lint, because the tests need Windows. CI's only extra is the setup of its runner (checkout, uv); the checks themselves are the script's.
+It does a locked install (`uv sync --locked`), then the format check and the linter, then the tests with the coverage gate (branch coverage of `src/vitralis`). GitHub runs all of it on Windows; GitLab's Linux runner runs `bash packaging/ci.sh lint`, the install, format check and lint, because the tests need Windows; to save its free CI minutes it runs only for `main`, tags, merge requests and a pipeline started by hand, while GitHub checks every push. CI's only extra is the setup of its runner (checkout, uv); the checks themselves are the script's.
 
 The tests never touch your own `%APPDATA%\Vitralis`: each one gets a data folder of its own.
 
@@ -202,10 +202,18 @@ Assets are signed as the checkout's version, so sign from the tag.
    the GPG pipe above, check them with `uv run vitralis-sign verify <file>...`
    (and, if you have it, `minisign -Vm <file> -P <signing key>`), and add the
    four `.minisig` files to the draft (`gh release upload vX.Y.Z *.minisig`).
+   If `sign` answers "isn't a file of Vitralis X.Y.Z, the version of this
+   checkout" with the old version, an earlier local `uv run build` left
+   `src/vitralis/_version.py` behind (ignored by git, it wins over the
+   package metadata): delete it and sign again.
 5. Attach the same twelve files to the GitLab release
    (`glab release create vX.Y.Z <files>`) and the Codeberg one. GitLab must
    have every file, `.b3` and `.minisig`: the updater asks it on every check,
-   beside GitHub.
+   beside GitHub. Codeberg caps the account's release files at 1.5 GiB; when
+   it refuses one, free space as the maintainer's release rules say and, if
+   it still won't fit, leave that file out and say in the Codeberg notes
+   that it is on GitHub and GitLab (1.4.0's installer is missing there for
+   this reason).
 6. Publish the GitHub draft. The updater only sees published releases that
    aren't pre-releases.
 

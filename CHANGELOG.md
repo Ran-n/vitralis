@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/08/04 12:03:36.212196
-+ Revised: 	2026/12/22 12:34:44.160152
++ Revised: 	2026/12/22 16:00:39.751830
 -->
 
 # Changelog
@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- GitLab runs its pipeline only for main, tags, merge requests and by hand, not for every push, to save its scarce free CI minutes; GitHub still checks every push (2026-12-22)
 - The CI checks (locked install, format check, lint, and the tests with the coverage gate) moved from the GitHub and GitLab workflow files into `packaging/ci.sh`, so `bash packaging/ci.sh` runs exactly what CI runs before a push
 - GitLab's lint job uses the locked ruff version instead of a separately pinned one
 
