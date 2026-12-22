@@ -95,6 +95,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   up on hover. On screens under 600 px the nav links get a row of their
   own, so the header no longer runs off the side.
 
+- The website's header sits in the same 960 px column as every Breren
+  page: the mark alone on the left (the small Vitralis logo and name
+  repeated the big title right under it) and the Features and Shortcuts
+  links beside the language and theme buttons; the Source link, which
+  repeated the source buttons under the download button, is gone.
+
 - About and the README show Breren's original logo (the castro with its
   three ramparts) instead of the simplified square mark; About draws it in
   the logo's own dark-background colours, so it reads on the dark window
