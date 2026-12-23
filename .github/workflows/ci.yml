@@ -1,18 +1,18 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/22 12:34:26.050837
-#+ Revised: 	2026/12/22 12:34:44.087291
+#+ Revised: 	2026/12/24 00:58:19.653082
 # ------------------------------------------------------------------------------
 
-# Lint, format check and the tests with their coverage gate, on every push and pull request.
+# Lint, format check and the tests with their coverage gate, on pull requests and by hand (gh workflow
+# run ci.yml --ref <branch>). A push to main runs the same script on the maintainer's PC first.
 # Windows: Vitralis is a Windows app (DPAPI, the registry, the global hooks), and so are its tests.
 # The checks themselves are packaging/ci.sh, which runs the same ones locally: bash packaging/ci.sh
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

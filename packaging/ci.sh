@@ -2,13 +2,13 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/22 12:34:22.675658
-#+ Revised: 	2026/12/22 12:34:44.040244
+#+ Revised: 	2026/12/24 00:58:19.869044
 # ------------------------------------------------------------------------------
 
-# The checks CI runs, and the same ones to run locally before pushing: a locked install, the format check, the
-# lint, then the tests with the coverage gate from pyproject.toml. GitHub runs all of it on Windows, because
-# Vitralis is a Windows app (DPAPI, the registry, the global hooks) and so are its tests. GitLab's Linux runner
-# passes "lint" to stop after the lint, which runs anywhere.
+# The checks to run before every push: a locked install, the format check, the lint, then the tests with the coverage
+# gate from pyproject.toml. GitHub runs the same for pull requests, on Windows, because Vitralis is a
+# Windows app (DPAPI, the registry, the global hooks) and so are its tests. "lint" stops after the lint, which runs
+# anywhere.
 #
 # Usage: bash packaging/ci.sh [all|lint]
 set -euo pipefail
