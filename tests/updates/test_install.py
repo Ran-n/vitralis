@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:08.147005
-Revised: 2026/11/15 14:27:07.434197
+Revised: 2026/12/24 23:16:22.238854
 
 Putting a downloaded release in place (real files in ``tmp_path``, a fake ``Popen``, and once a real running
 exe): the swap keeps the path, every failure puts the old exe back, the writable check, cleaning leftovers
@@ -19,7 +19,7 @@ import time
 import pytest
 
 from vitralis.updates import install
-from vitralis.updates.download import TEMP_PREFIX
+from vitralis.updates.download import TEMP_PREFIX, Download
 from vitralis.updates.install import (
     RESET_ENVIRONMENT,
     can_write,
@@ -110,6 +110,14 @@ def test_a_refused_rename_changes_nothing(exes, monkeypatch):
     with pytest.raises(SwapFailed, match="aside"):
         swap_and_start(running, new, "1.3.0", 1, popen=popen)
     assert running.read_bytes() == OLD and new.read_bytes() == NEW and popen.calls == []
+
+
+def test_a_finished_download_goes_in_the_same_way(exes, monkeypatch):
+    running, new = exes
+    seen = []
+    monkeypatch.setattr(install, "swap_and_start", lambda *args: seen.append(args))
+    install.replace_and_start(running, Download(new, None, None), "1.3.0", 42)
+    assert seen == [(running, new, "1.3.0", 42)]
 
 
 def test_a_writable_folder_is_writable_and_leaves_no_probe(tmp_path):

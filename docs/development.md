@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/15 16:41:04.658676
-+ Revised: 	2026/12/24 03:08:32.987828
++ Revised: 	2026/12/24 23:16:19.715696
 -->
 
 # Developing Vitralis
@@ -48,7 +48,7 @@ Windows account. Run from source, Vitralis is a build from source: it never chec
 | `src/vitralis/media/logo` | the logos: `icon.png` (toolbar, windows, exe), `icon_title.png` (the README's header), `breren-logo.svg` (Breren's original logo, the README's footer; it follows the reader's light or dark theme) and `breren-logo-dark.svg` (the same logo in its dark-background colours, for About: Qt ignores the theme switch) |
 | `src/vitralis/media/icons` | the toolbar's icons and the language flags |
 | `src/vitralis/licence` | the license gate and its Clavren client |
-| `src/vitralis/updates` | the updater: rules, release target and file names, signatures, forges, download, install, its Settings section |
+| `src/vitralis/updates` | the updater: rules, release target and file names, signatures, forges, download, install (`install` for a copy that replaces itself, `setup` and `elevation` for one its setup replaces), its Settings section |
 | `src/vitralis/sign.py` | `vitralis-sign`, the release signing tool |
 | `packaging/ci.sh` | the checks before every push (locked install, format, lint, tests with the coverage gate), which GitHub also runs for pull requests |
 | `packaging/windows` | the Inno Setup installer, `build-installer.ps1` and `test-installer.ps1` |
@@ -123,14 +123,17 @@ the packaged exe ignores all of these:
 - `VITRALIS_UPDATE_DIR=<folder>`: download here
 
 `packaging/windows/test-installer.ps1` installs a built installer for real
-into a scratch folder under `build/`, checks the exe, the Settings → Apps
-entry, both shortcuts and `vitralis.exe --version`, installs again over
-itself, uninstalls and fails if anything is left (the release workflow runs
-it too). With Vitralis installed, build and test one with an identity of
+into a scratch folder under `build/`, once for one user and once for all
+users (that half needs administrator rights, and is skipped with a warning
+without them). Each time it checks the exe, the Settings → Apps entry, both
+shortcuts, the language, starting with Windows and `vitralis.exe --version`,
+installs again over itself with no mode given (it must keep the one it has),
+checks that it won't uninstall under a Vitralis open in another session, for all
+users runs an in-app update another account approved,
+uninstalls and fails if anything is left (the release workflow runs it too). With Vitralis installed, build and test one with an identity of
 its own: pass `-AppId <new GUID> -AppName "Vitralis Installer Test"
--AppKey "Software\Vitralis Installer Test"` to both scripts, plus
-`-AppMutex VitralisInstallerTest` to `build-installer.ps1` and
-`-OutputDirectory` to keep it apart from `dist/`. Never release an
+-AppKey "Software\Vitralis Installer Test" -AppMutex VitralisInstallerTest`
+to both scripts, plus `-OutputDirectory` to `build-installer.ps1` to keep it apart from `dist/`. Never release an
 installer built that way. A new app language needs an installer one too: a
 `[Languages]` line and its `StartWithWindows` and `AppLanguage` messages in
 `packaging/windows/vitralis.iss` (the tests check they match).

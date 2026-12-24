@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:00.709191
-Revised: 2026/11/15 14:27:02.613256
+Revised: 2026/12/24 23:16:21.043557
 
 Puts a downloaded release in place of the running exe, on Windows. Windows lets a running exe be renamed but
 not overwritten or deleted, so the running file moves aside to ``<name>.old``, the new one takes its path
@@ -20,7 +20,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from vitralis.updates.download import TEMP_PREFIX
+from vitralis.updates.download import TEMP_PREFIX, Download
 from vitralis.updates.rules import SwapFailed
 
 logger = logging.getLogger("vitralis.updates.install")
@@ -47,6 +47,11 @@ def can_write(folder: Path) -> bool:
         logger.warning("can't update in %s: %s", folder, ex)
         return False
     return True
+
+
+def replace_and_start(running: Path, new: Download, old_version: str, pid: int) -> None:
+    """``swap_and_start`` with a finished download: how a portable exe, or a copy for one user, updates."""
+    swap_and_start(running, new.path, old_version, pid)
 
 
 def swap_and_start(

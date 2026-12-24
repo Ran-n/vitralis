@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/15 14:24:51.776850
-Revised: 2026/11/15 14:24:51.776850
+Revised: 2026/12/24 23:16:22.367414
 
 How the app's updater is put together, and the short reasons a request fails for: downloads go to the local
 cache (or a test's folder), the packaged release exe gets an installer and a build from source doesn't, the
@@ -65,6 +65,20 @@ def test_the_packaged_release_exe_gets_an_installer_that_downloads_into_the_cach
         http, offer, folder, progress, cancel, keys, allow_http = seen[0]
         assert folder == tmp_path / "Vitralis" / "updates" and allow_http is False
         assert keys == updates.release_keys()
+    finally:
+        parts.checker.stop()
+        parts.close()
+
+
+def test_a_copy_installed_for_all_users_updates_through_its_setup(qapp, monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setitem(sys.modules, "vitralis._release", types.SimpleNamespace(TARGET="windows-x86_64"))
+    updates.release_target.cache_clear()
+    parts = updates.build_updates(MemorySettingsStandIn(), updates.SETUP)
+    try:
+        installer = parts.checker._installer
+        assert installer.swap is updates.run_setup and installer.writable(Path("C:/Program Files/Vitralis"))
+        assert installer.asset("1.4.0", "windows-x86_64") == "vitralis-1.4.0-windows-x86_64-setup.exe"
     finally:
         parts.checker.stop()
         parts.close()

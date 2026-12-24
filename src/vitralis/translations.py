@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/29 08:16:03.814171
-Revised: 2026/11/15 14:27:01.379417
+Revised: 2026/12/24 23:16:20.578449
 """
 
 # fmt: off
@@ -143,6 +143,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis non puido substituírse en {path}: {reason}. Descárgao da páxina da versión: {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "Non se puido descargar Vitralis {version}: {reason}. Téntao de novo ou descárgao desde {page}",
         "the folder can't be written to": "non se pode escribir no cartafol",
+        "administrator permission wasn't given": "non se deu permiso de administrador",
+        "the administrator step couldn't replace it": "o paso de administrador non puido substituílo",
         "Vitralis {version} is available.": "Vitralis {version} está dispoñible.",
         "the request timed out": "a solicitude esgotou o tempo",
         "the server couldn't be found": "non se atopou o servidor",
@@ -294,6 +296,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis nom pudo substituir-se em {path}: {reason}. Descarrega-o da página da versom: {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "Nom se pudo descarregar Vitralis {version}: {reason}. Tenta-o de novo ou descarrega-o de {page}",
         "the folder can't be written to": "nom se pode escrever no cartafol",
+        "administrator permission wasn't given": "nom se deu permissom de administrador",
+        "the administrator step couldn't replace it": "o passo de administrador nom o pudo substituir",
         "Vitralis {version} is available.": "Vitralis {version} está disponível.",
         "the request timed out": "a solicitude esgotou o tempo",
         "the server couldn't be found": "nom se achou o servidor",
@@ -439,6 +443,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis no pudo reemplazarse en {path}: {reason}. Descárgalo de la página de la versión: {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "No se pudo descargar Vitralis {version}: {reason}. Inténtalo de nuevo o descárgalo desde {page}",
         "the folder can't be written to": "no se puede escribir en la carpeta",
+        "administrator permission wasn't given": "no se dio permiso de administrador",
+        "the administrator step couldn't replace it": "el paso de administrador no pudo sustituirlo",
         "Vitralis {version} is available.": "Vitralis {version} está disponible.",
         "the request timed out": "la solicitud agotó el tiempo de espera",
         "the server couldn't be found": "no se encontró el servidor",
@@ -590,6 +596,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "O Vitralis não conseguiu substituir-se em {path}: {reason}. Transfira-o da página da versão: {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "Não foi possível transferir o Vitralis {version}: {reason}. Tente novamente ou transfira-o de {page}",
         "the folder can't be written to": "não é possível escrever na pasta",
+        "administrator permission wasn't given": "não foi dada permissão de administrador",
+        "the administrator step couldn't replace it": "o passo de administrador não conseguiu substituí-lo",
         "Vitralis {version} is available.": "O Vitralis {version} está disponível.",
         "the request timed out": "o pedido excedeu o tempo limite",
         "the server couldn't be found": "o servidor não foi encontrado",
@@ -741,6 +749,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis n'a pas pu se remplacer dans {path} : {reason}. Téléchargez-le depuis la page de la version : {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "Impossible de télécharger Vitralis {version} : {reason}. Réessayez, ou téléchargez-le depuis {page}",
         "the folder can't be written to": "le dossier n'est pas accessible en écriture",
+        "administrator permission wasn't given": "l'autorisation d'administrateur n'a pas été donnée",
+        "the administrator step couldn't replace it": "l'étape d'administrateur n'a pas pu le remplacer",
         "Vitralis {version} is available.": "Vitralis {version} est disponible.",
         "the request timed out": "la requête a expiré",
         "the server couldn't be found": "le serveur est introuvable",
@@ -892,6 +902,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis konnte sich unter {path} nicht ersetzen: {reason}. Lade es stattdessen von der Release-Seite herunter: {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "Vitralis {version} konnte nicht heruntergeladen werden: {reason}. Versuche es erneut oder lade es von {page} herunter",
         "the folder can't be written to": "in den Ordner kann nicht geschrieben werden",
+        "administrator permission wasn't given": "die Administratorberechtigung wurde nicht erteilt",
+        "the administrator step couldn't replace it": "der Administratorschritt konnte es nicht ersetzen",
         "Vitralis {version} is available.": "Vitralis {version} ist verfügbar.",
         "the request timed out": "die Anfrage hat zu lange gedauert",
         "the server couldn't be found": "der Server wurde nicht gefunden",
@@ -1043,6 +1055,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis 无法替换 {path} 处的自身：{reason}。请从发布页面下载：{page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "无法下载 Vitralis {version}：{reason}。请重试，或从 {page} 下载",
         "the folder can't be written to": "无法写入该文件夹",
+        "administrator permission wasn't given": "未授予管理员权限",
+        "the administrator step couldn't replace it": "管理员步骤无法替换它",
         "Vitralis {version} is available.": "Vitralis {version} 可用。",
         "the request timed out": "请求超时",
         "the server couldn't be found": "找不到服务器",
@@ -1194,6 +1208,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Vitralis couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}": "Vitralis は {path} で自身を置き換えられませんでした: {reason}。代わりにリリースページからダウンロードしてください: {page}",
         "Vitralis {version} couldn't be downloaded: {reason}. Try again, or download it from {page}": "Vitralis {version} をダウンロードできませんでした: {reason}。もう一度試すか、{page} からダウンロードしてください",
         "the folder can't be written to": "フォルダーに書き込めません",
+        "administrator permission wasn't given": "管理者の許可が得られませんでした",
+        "the administrator step couldn't replace it": "管理者の手順で置き換えられませんでした",
         "Vitralis {version} is available.": "Vitralis {version} が利用できます。",
         "the request timed out": "リクエストがタイムアウトしました",
         "the server couldn't be found": "サーバーが見つかりませんでした",

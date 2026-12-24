@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:08.909997
-Revised: 2026/11/21 18:29:11.807632
+Revised: 2026/12/24 23:16:22.108364
 
 The update checker on the offscreen ``QApplication``: checks run on their own thread and come back as one
 ``UpdateStatus``; the six outcomes; skip and Stop skipping; a failed check never loses a known offer; the
@@ -13,6 +13,7 @@ quits in order, with Cancel and every failure on the way.
 
 import logging
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,7 @@ from vitralis.updates.checker import (
     InstallKind,
     UpdateChecker,
 )
+from vitralis.updates.download import Download
 from vitralis.updates.rules import (
     FOLDER_NOT_WRITABLE,
     CheckKind,
@@ -42,6 +44,7 @@ from vitralis.updates.rules import (
     UpdateCancelled,
     UpdateError,
 )
+from vitralis.updates.target import installer_name
 
 DAY_MS = int(SUCCESS_INTERVAL.total_seconds() * 1000)
 HOUR_MS = int(FAILURE_INTERVAL.total_seconds() * 1000)
@@ -289,13 +292,13 @@ class FakeInstall:
         if self.error is not None:
             raise self.error
         self.download_path.write_bytes(b"new")
-        return self.download_path
+        return Download(self.download_path, offer, None)
 
     def swap(self, running, new, old_version, pid):
         self.threads.append(threading.current_thread().name)
         if self.swap_error is not None:
             raise self.swap_error
-        self.swapped.append((running, new, old_version))
+        self.swapped.append((running, new.path, old_version))
 
     def installer(self) -> Installer:
         return Installer(self.exe, self.download, self.swap, lambda folder: self.writable)
@@ -320,6 +323,19 @@ def test_update_and_restart_downloads_swaps_then_quits(qapp, make, tmp_path):
     assert percents == [None, 50, 100]
     assert fake.swapped == [(fake.exe, fake.download_path, "1.3.0")]
     assert fake.threads == ["vitralis-update-download", "vitralis-update-swap"]
+
+
+def test_a_copy_updated_by_its_setup_is_offered_the_setup(qapp, make, tmp_path):
+    latest = release("1.4.0")
+    setup = installer_name("1.4.0", TARGET)
+    installer = replace(FakeInstall(tmp_path).installer(), asset=installer_name)
+    checker, _ = make(FakeFeed(latest), installer=installer)
+    check(qapp, checker)
+    assert checker.status.kind is CheckKind.NO_BUILD  # a release with only the portable exe has nothing for it
+    files = {setup + end: f"https://github.com/{setup}{end}" for end in ("", ".b3", ".minisig")}
+    checker, _ = make(FakeFeed(replace(latest, assets=files)), installer=installer)
+    check(qapp, checker)
+    assert checker.status.offer.asset == setup and checker.status.offer.asset_url == files[setup]
 
 
 def test_cancel_stops_the_download_and_keeps_the_offer(qapp, make, tmp_path):
@@ -408,7 +424,7 @@ def test_a_download_that_finishes_as_vitralis_quits_is_deleted_not_swapped(qapp,
     checker, _ = offered(qapp, make, fake)
     fake.download_path.write_bytes(b"new")
     checker._quitting = True
-    checker._on_downloaded(checker.status.offer, fake.download_path)
+    checker._on_downloaded(checker.status.offer, Download(fake.download_path, checker.status.offer, None))
     assert not fake.download_path.exists() and fake.swapped == []
     assert checker.status.install.kind is InstallKind.IDLE
 

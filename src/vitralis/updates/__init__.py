@@ -2,20 +2,22 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:10:57.610048
-Revised: 2026/11/15 14:27:01.681509
+Revised: 2026/12/24 23:16:20.701565
 
 Vitralis's updater: a minute after start and then once a day it asks GitHub and GitLab for the latest
 release and, when that is newer, says so (a dot on the toolbar's Settings button, one tray message, Settings
 → Updates). In the packaged release exe, **Update and restart** proves the release (its BLAKE3 checksum and
 an Ed25519 signature by Vitralis's release key) before downloading it, puts it at the running exe's path and
-starts it. A build from source asks nobody. Layout: ``rules`` (no I/O), ``target`` (which build, which file
-names), ``signature``, the adapters ``http``, ``sources``, ``check``, ``download`` and ``install``, and the
-Qt side in ``checker`` and ``section``.
+starts it; a copy installed for all users runs the release's setup instead (``SETUP``). A build from source asks
+nobody. Layout: ``rules`` (no I/O), ``target`` (which build, which file names), ``signature``, the adapters
+``http``, ``sources``, ``check`` and ``download``, ``install`` (a copy that replaces itself), ``setup`` and
+``elevation`` (one its setup replaces), and the Qt side in ``checker`` and ``section``.
 """
 
 import logging
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,10 +26,21 @@ import httpx
 from vitralis.net import secure_client
 from vitralis.updates.check import ask_all
 from vitralis.updates.checker import Installer, UpdateChecker, UpdateSettings
-from vitralis.updates.download import download_offer
+from vitralis.updates.download import Download, download_offer
+from vitralis.updates.install import can_write, replace_and_start
+from vitralis.updates.rules import Version
+from vitralis.updates.setup import run_setup
 from vitralis.updates.signature import release_keys
 from vitralis.updates.sources import default_sources
-from vitralis.updates.target import DIR_VARIABLE, SOURCES_VARIABLE, is_packaged, override, release_target
+from vitralis.updates.target import (
+    DIR_VARIABLE,
+    SOURCES_VARIABLE,
+    asset_name,
+    installer_name,
+    is_packaged,
+    override,
+    release_target,
+)
 from vitralis.version import app_version
 
 logger = logging.getLogger("vitralis.updates")
@@ -63,7 +76,22 @@ class UpdateParts:
         self.http.close()
 
 
-def build_updates(settings: UpdateSettings) -> UpdateParts:
+@dataclass(frozen=True, slots=True)
+class Route:
+    """How a kind of copy updates: with which release file, and what is done with it."""
+
+    asset: Callable[[Version, str], str]
+    swap: Callable[[Path, Download, str, int], None]
+    writable: Callable[[Path], bool]
+
+
+OWN_EXE = Route(asset_name, replace_and_start, can_write)
+"""A portable exe, or a copy installed for one user: it replaces itself."""
+SETUP = Route(installer_name, run_setup, lambda _folder: True)
+"""A copy installed for all users: the release's setup replaces it, with an administrator's permission."""
+
+
+def build_updates(settings: UpdateSettings, route: Route = OWN_EXE) -> UpdateParts:
     http = secure_client()
     sources = default_sources(http)
     target = release_target()
@@ -71,9 +99,11 @@ def build_updates(settings: UpdateSettings) -> UpdateParts:
     keys = release_keys()
     folder = download_dir()
 
-    def download(offer, progress, cancel) -> Path:
+    def download(offer, progress, cancel) -> Download:
         return download_offer(http, offer, folder, progress, cancel, keys, allow_http)
 
-    installer = Installer(Path(sys.executable), download) if is_packaged() and target is not None else None
+    installer = None
+    if is_packaged() and target is not None:
+        installer = Installer(Path(sys.executable), download, route.swap, route.writable, route.asset)
     checker = UpdateChecker(lambda: ask_all(sources), settings, app_version(), target, installer=installer)
     return UpdateParts(checker, http)

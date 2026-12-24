@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/28 15:57:03.794151
-Revised: 2026/11/15 14:26:59.612820
+Revised: 2026/12/24 23:16:20.158837
 
 Starts Vitralis behind its licence: the licence window first when no key is active on this computer, the
 overlay (``Session``) once the licence holds, and back to the licence window if it stops holding.
@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
 
 from vitralis.canvas import Canvas, DrawCapture
 from vitralis.icons import init_icons_dir
-from vitralis.installed import sync_installed_version
+from vitralis.installed import installed_for_all, sync_installed_version
 from vitralis.licence import build_licence
 from vitralis.licence.gate import LicenceGate
 from vitralis.licence.window import LicenceWindow
@@ -37,15 +37,16 @@ from vitralis.persistence import (
     unsaved_files,
 )
 from vitralis.settings import SettingsManager, save_held_settings, settings_unreadable
-from vitralis.single_instance import SingleInstance, mark_running, wait_for_turn
+from vitralis.single_instance import SingleInstance, mark_for_everyone, mark_running, wait_for_turn
 from vitralis.toolbar import Toolbar
 from vitralis.translations import set_language, t
 from vitralis.tray import make_app_icon, make_tray_icon
-from vitralis.updates import build_updates, download_dir, legacy_download_dir
-from vitralis.updates.checker import UpdateChecker, UpdateStatus
+from vitralis.updates import OWN_EXE, SETUP, build_updates, download_dir, legacy_download_dir
+from vitralis.updates.checker import FailureKind, InstallKind, InstallState, UpdateChecker, UpdateStatus
 from vitralis.updates.install import clean_leftovers, wait_for_exit
-from vitralis.updates.messages import out_message, updated_message
-from vitralis.updates.rules import Version
+from vitralis.updates.messages import install_line, out_message, updated_message
+from vitralis.updates.rules import ADMINISTRATOR_FAILED, Version
+from vitralis.updates.setup import Note, delete_setup, take_note
 from vitralis.updates.target import is_packaged
 from vitralis.version import app_version
 
@@ -73,12 +74,20 @@ SIGNAL_POLL_MS = 200
 class Session:
     """The overlay on every screen, the toolbar and the tray icon: everything that only runs while licensed."""
 
-    def __init__(self, app: QApplication, updates: UpdateChecker | None = None, updated: bool = False) -> None:
+    def __init__(
+        self,
+        app: QApplication,
+        updates: UpdateChecker | None = None,
+        updated: bool = False,
+        failed_update: InstallState | None = None,
+    ) -> None:
         self._app = app
         self._gate: LicenceGate | None = None
         self._updates = updates
         self._announce_updated = updated
         """This start follows an in-app update: say "Updated to {version}" once."""
+        self._failed_update = failed_update
+        """The update before this start didn't go through: say why once."""
         self._announced: set[Version] = set()
         """Versions the tray already told of during this run, so a daily re-check doesn't nag."""
         self._tray_says_update = False
@@ -116,6 +125,9 @@ class Session:
         if self._announce_updated:
             self._announce_updated = False
             self._show_message(updated_message(app_version()), about_update=False)
+        if self._failed_update is not None:
+            self._warn(install_line(self._failed_update))
+            self._failed_update = None
         if strokes_unreadable() or settings_unreadable():  # said, not only logged: the user would lose work
             self._warn(NOT_SAVING)
         self._told_unsaved = False
@@ -311,10 +323,26 @@ def parse_arguments(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     return parser.parse_known_args(argv[1:])
 
 
-def clean_after_updates(current: str) -> None:
-    """In the packaged exe, off the UI thread: delete the previous version (``<exe>.old``) and stale downloads,
-    and, when this is the installed exe, show ``current`` in Windows's installed apps (an in-app update doesn't
-    run the installer, which wrote the version it installed)."""
+def failed_setup(note: Note | None, current: str) -> InstallState | None:
+    """What to say when the setup ``note`` tells of left the old version in place; ``None`` when it went through, or
+    there was none."""
+    if note is None or note.old_version != current:
+        return None
+    logger.error("the setup of %s left %s in place", note.new_version, current)
+    return InstallState(
+        InstallKind.FAILED,
+        note.new_version,
+        failure=FailureKind.NOT_REPLACED,
+        detail=ADMINISTRATOR_FAILED,
+        path=sys.executable,
+        page_url=note.page_url,
+    )
+
+
+def clean_after_updates(current: str, note: Note | None = None) -> None:
+    """In the packaged exe, off the UI thread: delete the previous version (``<exe>.old``), stale downloads and the
+    setup ``note`` names, and, when this is the exe installed for one user, show ``current`` in Windows's installed
+    apps (its in-app update doesn't run the installer, which wrote the version it installed)."""
     if not is_packaged():
         return
     running = Path(sys.executable)
@@ -322,6 +350,8 @@ def clean_after_updates(current: str) -> None:
     def tidy() -> None:
         clean_leftovers(running, download_dir(), legacy_download_dir(DATA_DIR))
         sync_installed_version(running, current)
+        if note is not None:
+            delete_setup(note, download_dir())
 
     threading.Thread(target=tidy, name="vitralis-update-cleanup", daemon=True).start()
 
@@ -376,8 +406,11 @@ def main() -> None:
         logger.info("another Vitralis started at the same moment: asked it to show its toolbar")
         sys.exit(0)
     instance.listen()
+    mark_for_everyone()
     # only now: a second start must never tidy away the update the running Vitralis has downloaded
-    clean_after_updates(app_version())
+    note = take_note(download_dir())
+    failed_update = failed_setup(note, app_version())
+    clean_after_updates(app_version(), note)
     signal_timer = quit_on_signals(app)
     app.setQuitOnLastWindowClosed(False)
     app.setStyleSheet(
@@ -389,8 +422,11 @@ def main() -> None:
     set_language(settings.language())  # the licence window may come before the toolbar
 
     parts = build_licence(DATA_DIR)
-    updates = build_updates(settings)
-    session = Session(app, updates=updates.checker, updated=bool(args.updated))
+    updates = build_updates(settings, SETUP if installed_for_all(Path(sys.executable)) else OWN_EXE)
+    updated = bool(args.updated) or (note is not None and failed_update is None)
+    if note is not None and failed_update is None:
+        logger.info("the setup updated %s to %s", note.old_version, app_version())
+    session = Session(app, updates=updates.checker, updated=updated, failed_update=failed_update)
     gate = LicenceGate(parts.licence, parts.checks, session.start, session.stop, LicenceWindow)
     session.attach(gate)
 

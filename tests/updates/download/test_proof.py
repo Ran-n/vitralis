@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/21 18:28:54.314614
-Revised: 2026/11/21 18:28:54.314614
+Revised: 2026/12/24 23:16:21.999517
 
 The download's proof, against a real server on localhost: a good download is proven, streamed and verified; a
 malformed ``.b3``, a stranger's signature, a genuine signature for other bytes or another version, minisign's
@@ -25,7 +25,9 @@ from vitralis.updates.rules import ChecksumMismatch, DownloadFailed, NotSigned, 
 
 def test_a_good_download_is_proven_streamed_and_verified(http, server, tmp_path):
     progress = Progress()
-    path = run(http, server, tmp_path, progress)
+    download = run(http, server, tmp_path, progress)
+    path = download.path
+    assert download.proof.blake3 == blake3(EXE).hexdigest() and download.offer.asset == ASSET
     assert path.parent == tmp_path and path.name.startswith(TEMP_PREFIX)
     assert path.read_bytes() == EXE and file_hash(path) == blake3(EXE).hexdigest()
     assert progress.seen[-1] == (len(EXE), len(EXE))

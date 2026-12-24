@@ -2,14 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:10:59.829681
-Revised: 2026/11/21 18:29:10.933076
+Revised: 2026/12/24 23:16:20.919384
 
-Downloads an offered release's exe, proven before a single byte of it is asked for: the ``.b3`` gives the
-hash, and the ``.minisig``'s trusted comment must be a trusted key's, for this version, this file name and that
-hash. Only then is the exe streamed, in 64 KiB chunks, into a ``vitralis-update-*`` file in the download
-folder, hashed as it comes; its BLAKE3 hash must match and the signature must hold over its BLAKE2b-512
-hash. It stops on Cancel, past ``MAX_BYTES``, after ``STALL_SECONDS`` without data or ``TOTAL_SECONDS``
-in all; on any failure the file is deleted.
+Downloads an offered release's file (the portable exe, or the setup for a copy installed for all users), proven
+before a single byte of it is asked for: the ``.b3`` gives the hash, and the ``.minisig``'s trusted comment must be
+a trusted key's, for this version, this file name and that hash. Only then is the file streamed, in 64 KiB chunks,
+into a ``vitralis-update-*`` file in the download folder, hashed as it comes; its BLAKE3 hash must match and the
+signature must hold over its BLAKE2b-512 hash. It stops on Cancel, past ``MAX_BYTES``, after ``STALL_SECONDS``
+without data or ``TOTAL_SECONDS`` in all; on any failure the file is deleted.
 """
 
 import logging
@@ -67,6 +67,15 @@ class Proof:
     minisig: Minisig
 
 
+@dataclass(frozen=True, slots=True)
+class Download:
+    """A proven, verified release file, with what it was proven by, for whoever must check it again."""
+
+    path: Path
+    offer: Offer
+    proof: Proof
+
+
 def prove(http: httpx.Client, offer: Offer, keys: tuple[str, ...], allow_http: bool = False) -> Proof:
     """The exe's expected hash and signature, once its checksum has been read and the signature's trusted
     comment checked; raises otherwise. Nothing here asks for the exe itself."""
@@ -89,6 +98,14 @@ def prove(http: httpx.Client, offer: Offer, keys: tuple[str, ...], allow_http: b
     return Proof(expected, key, minisig)
 
 
+def check_proof(proof: Proof, actual: FileHashes) -> None:
+    """Raises unless a file with the hashes ``actual`` is the one ``proof`` describes."""
+    if actual.blake3 != proof.blake3:
+        logger.error("checksum mismatch: expected %s, got %s", proof.blake3, actual.blake3)
+        raise ChecksumMismatch("the file doesn't match its checksum")
+    check_file(proof.key, proof.minisig, actual.blake2b)
+
+
 def download_offer(
     http: httpx.Client,
     offer: Offer,
@@ -98,8 +115,8 @@ def download_offer(
     keys: tuple[str, ...],
     allow_http: bool = False,
     clock: Callable[[], float] = time.monotonic,
-) -> Path:
-    """The proven, verified exe in ``folder``; ``UpdateError`` (one of its kinds) with nothing left behind
+) -> Download:
+    """The proven, verified file in ``folder``; ``UpdateError`` (one of its kinds) with nothing left behind
     otherwise."""
     proof = prove(http, offer, keys, allow_http)
     try:
@@ -113,14 +130,11 @@ def download_offer(
             actual = _stream(http, offer, file, progress, cancel, allow_http, clock)
             file.flush()
             os.fsync(file.fileno())
-        if actual.blake3 != proof.blake3:
-            logger.error("checksum mismatch for %s: expected %s, got %s", offer.asset, proof.blake3, actual.blake3)
-            raise ChecksumMismatch(f"checksum mismatch for {offer.asset}")
-        check_file(proof.key, proof.minisig, actual.blake2b)
+        check_proof(proof, actual)
         if cancel.is_set():  # a quit or Cancel during the hash check must not lead to a replace
             raise UpdateCancelled("the download was stopped")
         logger.info("downloaded and verified %s as %s", offer.asset, path)
-        return path
+        return Download(path, offer, proof)
     except BaseException:
         _delete(path)
         raise

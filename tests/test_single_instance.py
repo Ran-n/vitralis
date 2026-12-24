@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 00:23:14.047917
-Revised: 2026/11/15 22:45:16.617093
+Revised: 2026/12/24 23:16:21.875956
 
 One Vitralis per account, over a real local socket with a name of the test's own: the first start listens, a
 second finds it and asks it to show itself, and once the first is gone the next start is the first again. And
@@ -21,6 +21,7 @@ from vitralis import single_instance
 from vitralis.single_instance import (
     SingleInstance,
     default_name,
+    mark_for_everyone,
     mark_running,
     release_mark,
     wait_for_turn,
@@ -126,6 +127,31 @@ def test_only_the_first_to_mark_itself_running_is_the_first(name):
     again = mark_running(name)  # once the first has quit, the next start is the first again
     assert again.first
     close(ctypes.c_void_p(again.handle))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="a named mutex is Windows's")
+def test_every_session_sees_the_second_mark_until_the_last_vitralis_quits(name):
+    everywhere = "Global\\" + name
+    first, second = mark_for_everyone(name), mark_for_everyone(name)
+    assert first.first and not second.first and mutex_exists(everywhere) and not mutex_exists(name)
+    release_mark(first)
+    assert mutex_exists(everywhere)
+    release_mark(second)
+    assert not mutex_exists(everywhere)
+
+
+def test_a_second_mark_that_cant_be_made_is_logged_and_not_fatal(monkeypatch, name, caplog):
+    if sys.platform == "win32":
+        with monkeypatch.context() as patch:
+            patch.setattr(single_instance, "ANYONE_MAY_LOOK", "nonsense")
+            assert mark_for_everyone(name) is None
+        assert "every session (error" in caplog.text
+
+    def no_library(*args, **kwargs):
+        raise OSError("no kernel32 here")
+
+    monkeypatch.setattr(single_instance.ctypes, "WinDLL", no_library, raising=False)
+    assert mark_for_everyone(name) is None and "no kernel32 here" in caplog.text
 
 
 def test_a_mark_that_cant_be_made_is_logged_and_not_fatal(monkeypatch, caplog):

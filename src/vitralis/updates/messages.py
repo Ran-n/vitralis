@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:02.303928
-Revised: 2026/11/15 14:27:02.891755
+Revised: 2026/12/24 23:16:21.151779
 
 What Vitralis tells the user about updates, in the current UI language: the result of a check, the install
 steps and their failures, the toolbar tooltip and the tray messages. Kept apart from the widgets so every
@@ -11,7 +11,7 @@ sentence is tested in every language without a window. The wording is the same i
 
 from vitralis.translations import t
 from vitralis.updates.checker import FailureKind, InstallKind, InstallState, UpdateStatus
-from vitralis.updates.rules import FOLDER_NOT_WRITABLE, CheckKind, Failure, Reason
+from vitralis.updates.rules import REPLACE_REASONS, CheckKind, Failure, Reason
 
 UPDATES = "Updates"
 CHECK_SWITCH = "Check for updates automatically"
@@ -66,7 +66,7 @@ ALL = (
     NOT_SIGNED,
     NOT_REPLACED,
     NOT_DOWNLOADED,
-    FOLDER_NOT_WRITABLE,
+    *REPLACE_REASONS,
     OUT,
     UPDATED,
     *REASONS,
@@ -127,7 +127,7 @@ def install_line(state: InstallState) -> str:
         if state.failure is FailureKind.NOT_SIGNED:
             return t(NOT_SIGNED).format(version=state.version)
         if state.failure is FailureKind.NOT_REPLACED:
-            reason = t(FOLDER_NOT_WRITABLE) if state.detail == FOLDER_NOT_WRITABLE else state.detail
+            reason = t(state.detail) if state.detail in REPLACE_REASONS else state.detail
             return t(NOT_REPLACED).format(path=state.path, reason=reason, page=state.page_url)
         reason = reason_text(state.reason) if state.reason is not None else state.detail
         return t(NOT_DOWNLOADED).format(version=state.version, reason=reason, page=state.page_url)

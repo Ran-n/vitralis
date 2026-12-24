@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:01.548894
-Revised: 2026/11/15 17:01:40.002729
+Revised: 2026/12/24 23:16:20.807277
 
 The updater's state and timing, for the UI. The first automatic check comes ``FIRST_CHECK_DELAY_MS`` after
 start (so it doesn't compete with start-up), then ``SUCCESS_INTERVAL`` after the last successful one (saved
@@ -27,7 +27,8 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from vitralis.background import finish
 from vitralis.updates.check import CheckResult
-from vitralis.updates.install import can_write, swap_and_start
+from vitralis.updates.download import Download
+from vitralis.updates.install import can_write, replace_and_start
 from vitralis.updates.rules import (
     FOLDER_NOT_WRITABLE,
     CheckKind,
@@ -42,6 +43,7 @@ from vitralis.updates.rules import (
     SwapFailed,
     UpdateCancelled,
     UpdateError,
+    Version,
     decide,
     parse_version_or_none,
 )
@@ -131,9 +133,11 @@ class Installer:
     """What installing needs; only the packaged release exe has one."""
 
     exe: Path
-    download: Callable[[Offer, Callable[[int, int | None], None], threading.Event], Path]
-    swap: Callable[[Path, Path, str, int], None] = swap_and_start
+    download: Callable[[Offer, Callable[[int, int | None], None], threading.Event], Download]
+    swap: Callable[[Path, Download, str, int], None] = replace_and_start
     writable: Callable[[Path], bool] = can_write
+    asset: Callable[[Version, str], str] = asset_name
+    """The name of the release file it installs."""
 
 
 def local_now() -> dt.datetime:
@@ -356,7 +360,7 @@ class UpdateChecker(QObject):
         def worker() -> None:
             logger.info("downloading %s", offer.asset)
             try:
-                path = installer.download(offer, progress, cancel)
+                new = installer.download(offer, progress, cancel)
             except UpdateCancelled:
                 logger.info("the download of %s was cancelled", offer.asset)
                 self._install_step.emit(InstallState(), threading.current_thread())
@@ -379,7 +383,7 @@ class UpdateChecker(QObject):
                 state = self._failed(offer, FailureKind.NOT_DOWNLOADED, f"{type(ex).__name__}: {ex}")
                 self._install_step.emit(state, threading.current_thread())
             else:
-                self._downloaded.emit(offer, path, threading.current_thread())
+                self._downloaded.emit(offer, new, threading.current_thread())
 
         self._download = threading.Thread(target=worker, name="vitralis-update-download", daemon=True)
         self._download.start()
@@ -395,15 +399,15 @@ class UpdateChecker(QObject):
         page = offer.release.page_url
         return InstallState(InstallKind.FAILED, version, failure=failure, detail=detail, path=path, page_url=page)
 
-    def _on_downloaded(self, offer: Offer, path: Path, worker: threading.Thread | None = None) -> None:
+    def _on_downloaded(self, offer: Offer, new: Download, worker: threading.Thread | None = None) -> None:
         """Put the proven exe in place on a thread of its own (across drives it is copied, which takes a
         while), then quit. Not a daemon: a quit that comes meanwhile waits for the exe to be whole."""
         finish(worker, "the update download")
         if self._quitting or self._cancel.is_set() or self._installer is None:
             try:
-                path.unlink(missing_ok=True)
+                new.path.unlink(missing_ok=True)
             except OSError as ex:
-                logger.warning("couldn't delete %s: %s", path, ex)
+                logger.warning("couldn't delete %s: %s", new.path, ex)
             self._set_install(InstallState())
             return
         installer = self._installer
@@ -411,7 +415,7 @@ class UpdateChecker(QObject):
 
         def worker() -> None:
             try:
-                installer.swap(installer.exe, path, self._current_text, os.getpid())
+                installer.swap(installer.exe, new, self._current_text, os.getpid())
             except SwapFailed as ex:
                 logger.error("couldn't install %s: %s", offer.release.version, ex)
                 state = self._failed(offer, FailureKind.NOT_REPLACED, str(ex))
@@ -421,7 +425,7 @@ class UpdateChecker(QObject):
                 state = self._failed(offer, FailureKind.NOT_REPLACED, f"{type(ex).__name__}: {ex}")
                 self._install_step.emit(state, threading.current_thread())
             else:
-                logger.info("installed %s; restarting into it", offer.release.version)
+                logger.info("quitting so %s can start", offer.release.version)
                 self._replaced.emit(threading.current_thread())
 
         self._work(worker, "vitralis-update-swap", daemon=False)
@@ -447,7 +451,8 @@ class UpdateChecker(QObject):
     def _compute(self) -> UpdateStatus:
         kind, offer = self._kind, None
         if self._latest is not None and self._target is not None:
-            asset = asset_name(self._latest.version, self._target)
+            name = self._installer.asset if self._installer is not None else asset_name
+            asset = name(self._latest.version, self._target)
             kind, offer = decide(self._current, self._latest, self._settings.skipped_version(), asset)
         elif self._failures and self._target is not None:
             kind = CheckKind.FAILED

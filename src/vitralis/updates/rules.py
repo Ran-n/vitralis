@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:10:58.341088
-Revised: 2026/11/21 18:29:11.391686
+Revised: 2026/12/24 23:16:21.258712
 
 The updater's rules, with no I/O and no Qt: versions (semantic versioning, pre-releases included) and how
 they compare, the release a forge describes, what a check comes to (``decide``), the ``b3sum`` checksum
@@ -163,8 +163,14 @@ class SourceFailure:
     failure: Failure
 
 
+NO_PERMISSION = "administrator permission wasn't given"
+"""Why a copy for all users wasn't updated: the user said no to Windows's prompt, or a policy did."""
+ADMINISTRATOR_FAILED = "the administrator step couldn't replace it"
+"""Why a copy for all users wasn't updated otherwise; the logs have the detail."""
 FOLDER_NOT_WRITABLE = "the folder can't be written to"
-"""Why the exe can't be replaced when its folder takes no new files (the all-users Program Files, say)."""
+"""Why the exe can't be replaced when its folder takes no new files (a portable exe put in Program Files, say)."""
+REPLACE_REASONS = (FOLDER_NOT_WRITABLE, NO_PERMISSION, ADMINISTRATOR_FAILED)
+"""The reasons above, each a sentence to translate."""
 
 
 class UpdateError(Exception):

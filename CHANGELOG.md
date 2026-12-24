@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/08/04 12:03:36.212196
-+ Revised: 	2026/12/24 03:08:31.542174
++ Revised: 	2026/12/24 23:16:19.358473
 -->
 
 # Changelog
@@ -13,9 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Updating from inside Vitralis works for a copy installed for all users: it downloads the new version's installer, checks its signature and checksum, and Windows asks for an administrator's permission to run it
+
 ### Changed
 
+- The Windows installer installs for all users by default, in `C:\Program Files\Vitralis`, with administrator rights; its first dialog still offers to install only for you, with none. Copies already installed stay for the same users and in the same folder when they update
 - The checks (locked install, format check, lint, and the tests with the coverage gate) moved from the workflow files into `packaging/ci.sh`, which runs on the PC before each push; GitHub runs it only for pull requests and by hand
+- Uninstalling also removes what an interrupted in-app update left in the program's folder
+- The installer and the uninstaller also notice a Vitralis open in another person's Windows session
+- **Launch Vitralis** at the end of the installer never opens it with administrator rights
 
 ### Removed
 

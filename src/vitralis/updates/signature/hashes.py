@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/21 18:28:50.993967
-Revised: 2026/11/21 18:28:50.993967
+Revised: 2026/12/24 23:16:21.388318
 
 The two hashes a release file is proven by, taken in one pass over its bytes: BLAKE3, which the ``.b3`` file
 names and the signature's trusted comment repeats, and BLAKE2b-512, which minisign's prehashed signature is
@@ -11,6 +11,7 @@ made over.
 
 import hashlib
 from pathlib import Path
+from typing import BinaryIO
 
 from blake3 import blake3
 
@@ -39,12 +40,17 @@ class FileHashes:
         return self._blake2b.digest()
 
 
-def hash_file(path: Path) -> FileHashes:
+def hash_open(file: BinaryIO) -> FileHashes:
+    """The hashes of what is left to read of ``file``."""
     hashes = FileHashes()
-    with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(READ_BYTES), b""):
-            hashes.update(chunk)
+    for chunk in iter(lambda: file.read(READ_BYTES), b""):
+        hashes.update(chunk)
     return hashes
+
+
+def hash_file(path: Path) -> FileHashes:
+    with path.open("rb") as file:
+        return hash_open(file)
 
 
 def hash_bytes(data: bytes) -> FileHashes:

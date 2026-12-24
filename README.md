@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/04/27 10:48:03.565778
-+ Revised: 	2026/12/24 03:08:32.145948
++ Revised: 	2026/12/24 23:16:19.427935
 -->
 
 <div align="center">
@@ -105,7 +105,7 @@ Get it from the [latest release](https://github.com/Ran-n/vitralis/releases/late
 
 | System | File | What it is |
 |---|---|---|
-| Windows 10 (1809) or later, 64-bit | `vitralis-<version>-windows-x86_64-setup.exe` | **The installer. Pick this one on Windows.** It installs for your account only, with no administrator password, adds Vitralis to the Start menu, can add a desktop shortcut and start Vitralis when you sign in, and comes with an uninstaller. |
+| Windows 10 (1809) or later, 64-bit | `vitralis-<version>-windows-x86_64-setup.exe` | **The installer. Pick this one on Windows.** It installs for everyone on the computer, which needs an administrator's permission, or for your account only, which doesn't: it asks first. It adds Vitralis to the Start menu, can add a desktop shortcut and start Vitralis when you sign in, and comes with an uninstaller. |
 | Windows 10 (1809) or later, 64-bit | `vitralis-<version>-windows-x86_64-portable.exe` | The portable version: one file that runs from any folder of your own and installs nothing. |
 
 Both update themselves from inside the app. Your drawings, snapshots, settings and license survive every update,

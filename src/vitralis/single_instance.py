@@ -2,14 +2,15 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 00:23:10.171960
-Revised: 2026/11/15 14:27:00.794375
+Revised: 2026/12/24 23:16:20.436330
 
 One Vitralis per Windows account: two would mean two overlays, two sets of global hooks and two writers of the
 same files. The first one listens on a local socket named after the account; a second start finds it, asks it
 to show its toolbar and quits. While it runs, Vitralis also holds a named Windows mutex (``mark_running``),
 which the uninstaller looks for: uninstalling under a running Vitralis would leave its exe behind. The mutex
 also settles two starts at the same moment, when neither is listening yet for the other to find: Windows makes
-it for one of them only, and the other quits.
+it for one of them only, and the other quits. That mark is one session's; ``mark_for_everyone`` holds a second one the
+installer and the uninstaller also see from another person's session.
 """
 
 import ctypes
@@ -31,6 +32,11 @@ START_WAIT_SECONDS = 30.0
 which gives a download 5 s to stop, the licence checks 5 s and the last writes ``persistence.FLUSH_SECONDS``
 (10 s), one after the other."""
 START_PAUSE_SECONDS = 0.25
+GLOBAL_PREFIX = "Global\\"
+SYNCHRONIZE = 0x0010_0000
+ANYONE_MAY_LOOK = f"D:(A;;{SYNCHRONIZE:#x};;;WD)"
+"""A mutex anyone may look for and nobody may change, in Windows's own notation (SDDL): with the default one, another
+user's Vitralis couldn't hold it as well, nor an administrator see it."""
 ERROR_ALREADY_EXISTS = 183
 """What Windows says when the mutex asked for was already there: the handle it gives is to that one."""
 
@@ -57,6 +63,43 @@ def mark_running(name: str = RUNNING_MUTEX) -> RunningMark | None:
         return None
     if not handle:
         logger.warning("couldn't mark Vitralis as running (error %d)", error)
+        return None
+    return RunningMark(handle, first=error != ERROR_ALREADY_EXISTS)
+
+
+class _SecurityAttributes(ctypes.Structure):
+    _fields_ = (
+        ("nLength", ctypes.c_ulong),
+        ("lpSecurityDescriptor", ctypes.c_void_p),
+        ("bInheritHandle", ctypes.c_int),
+    )
+
+
+def mark_for_everyone(name: str = RUNNING_MUTEX) -> RunningMark | None:
+    """Hold ``name`` where every session sees it, until the process ends. Each user's Vitralis holds it at once, so it
+    is there as long as any runs; ``None``, logged, when it can't be."""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    except (AttributeError, OSError) as ex:  # not Windows
+        logger.warning("couldn't mark Vitralis as running for every session: %s", ex)
+        return None
+    kernel32.CreateMutexExW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_ulong, ctypes.c_ulong]
+    kernel32.CreateMutexExW.restype = ctypes.c_void_p
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    descriptor = ctypes.c_void_p()
+    convert = advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW
+    convert.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]
+    handle, error = None, 0
+    if convert(ANYONE_MAY_LOOK, 1, ctypes.byref(descriptor), None):
+        attributes = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), descriptor, 0)
+        handle = kernel32.CreateMutexExW(ctypes.byref(attributes), GLOBAL_PREFIX + name, 0, SYNCHRONIZE)
+        error = ctypes.get_last_error()
+        kernel32.LocalFree(descriptor)
+    else:
+        error = ctypes.get_last_error()
+    if not handle:
+        logger.warning("couldn't mark Vitralis as running for every session (error %d)", error)
         return None
     return RunningMark(handle, first=error != ERROR_ALREADY_EXISTS)
 

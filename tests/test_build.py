@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 19:56:04.526845
-Revised: 2026/12/22 10:33:54.430218
+Revised: 2026/12/24 23:16:21.636825
 
 ``uv run build`` and the installer: the release target the exe is built with (a value that isn't a target
 stops the build), the files the packaged exe reads, the installer script's command line, a real compile of
@@ -147,13 +147,14 @@ def messages(path: Path) -> dict[str, str]:
 def test_the_uninstaller_looks_for_the_mutex_a_running_vitralis_holds():
     """The script and the app must name the same mutex, or uninstalling under a running Vitralis goes ahead and
     leaves its exe behind. Every language's messages file has the sentence that asks to close it."""
-    from vitralis.single_instance import RUNNING_MUTEX
+    from vitralis.single_instance import GLOBAL_PREFIX, RUNNING_MUTEX
 
     script = SCRIPT.read_text(encoding="utf-8")
     assert f'#define AppMutex "{RUNNING_MUTEX}"' in script
+    assert f'#define RunningMarks AppMutex + ",{GLOBAL_PREFIX}" + AppMutex' in script
     code = " ".join(script_section("Code"))
     assert "function InitializeUninstall(): Boolean;" in code
-    assert "CheckForMutexes('{#AppMutex}')" in code and "msgUninstallAppRunningError" in code
+    assert "CheckForMutexes('{#RunningMarks}')" in code and "msgUninstallAppRunningError" in code
     for path in LANGUAGE_FILES.glob("*.isl"):
         assert "%1" in messages(path)["UninstallAppRunningError"], path.name
 
@@ -194,13 +195,16 @@ def setup_value(name: str) -> str:
     return found[0]
 
 
-def test_the_installer_is_per_user_published_by_breren_and_keeps_its_id():
+def test_the_installer_is_for_all_users_published_by_breren_and_keeps_its_id():
     """Its id must stay the one Vitralis looks its installed-apps record up by, or an in-app update would never
     correct the version shown, and a new installer would install beside the old one instead of over it."""
     text = SCRIPT.read_text(encoding="utf-8")
     assert '#define AppId "{{' + INSTALLER_GUID + '}"' in text
-    assert setup_value("PrivilegesRequired") == "lowest"
-    assert setup_value("DefaultDirName") == r"{localappdata}\Programs\{#AppName}"
+    assert setup_value("PrivilegesRequired") == "admin"
+    # without "dialog" Setup ignores the previous mode, and a per-user copy gets a second one beside it
+    assert setup_value("PrivilegesRequiredOverridesAllowed") == "dialog"
+    assert setup_value("UsePreviousPrivileges") == "yes"
+    assert setup_value("DefaultDirName") == r"{autopf}\{#AppName}"
     assert setup_value("AppPublisher") == "Breren"
     assert setup_value("UninstallDisplayName") == "{#AppName}"  # the plain name, never with a version
     assert setup_value("MinVersion") == "10.0.17763"
@@ -216,6 +220,35 @@ def test_the_desktop_shortcut_is_offered_unchecked_and_the_launch_is_skipped_whe
     assert 'Name: "desktopicon"' in tasks and "Flags: unchecked" in tasks
     run = " ".join(script_section("Run"))
     assert "postinstall" in run and "skipifsilent" in run
+
+
+def test_an_installation_for_all_users_writes_nothing_in_the_administrators_own_places():
+    """Setup may run as another account there: what is one user's is done as that user."""
+    for line in script_section("Icons") + script_section("Registry") + script_section("Files"):
+        assert "HKCU" not in line and ("{user" not in line or "Check: not IsAdminInstallMode" in line), line
+    starts = [line for line in script_section("Run") if "reg.exe" in line]
+    assert len(starts) == 1 and "runasoriginaluser" in starts[0] and "Check: IsAdminInstallMode" in starts[0]
+
+
+def test_setup_never_runs_vitralis_with_its_own_rights():
+    """The one-file exe unpacks where the user's other programs can write: run as an administrator, any of them
+    could have their code run as one. Explorer opens it as the user instead."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    programs = re.findall(r'Filename: "([^"]+)"', " ".join(script_section("Run")))
+    assert sorted(programs) == [r"{sys}\reg.exe", r"{win}\explorer.exe"]
+    assert re.findall(r"\bExec\w*\((.+?),", text) == [r"ExpandConstant('{win}\explorer.exe')"]
+
+
+def test_setup_and_the_updater_agree_on_their_switches_and_files(tmp_path):
+    from vitralis.updates.setup import LOG_NAME, READY_NAME, setup_arguments
+
+    text = SCRIPT.read_text(encoding="utf-8")
+    for switch in ("DIR", "UPDATE", "REOPENFOR"):
+        assert f"{{param:{switch}|" in text and any(a.startswith(f"/{switch}=") for a in setup_arguments(tmp_path, 1))
+    before, after = READY_NAME.split("{number}")
+    assert f"'{before}' + IntToStr(UpdateNumber()) + '{after}'" in text
+    deleted = " ".join(script_section("UninstallDelete"))
+    assert LOG_NAME in deleted and READY_NAME.format(number="*") in deleted
 
 
 def test_a_test_build_can_change_every_identity_the_script_has():

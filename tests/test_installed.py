@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 19:56:04.131186
-Revised: 2026/11/15 14:27:05.328748
+Revised: 2026/12/24 23:16:21.759180
 
 What the installer leaves in the registry: the installed-apps entry following in-app updates, and the language
 the installer ran in. Against real keys under ``HKEY_CURRENT_USER``, made for each test the way Inno Setup writes
@@ -24,6 +24,7 @@ if sys.platform == "win32":
         INSTALLER_GUID,
         LANGUAGE_VALUE,
         UNINSTALL_KEY,
+        installed_for_all,
         installer_language,
         sync_installed_version,
     )
@@ -53,6 +54,23 @@ def values(path: str) -> dict[str, object]:
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
         names = ("DisplayVersion", "MajorVersion", "VersionMajor", "MinorVersion", "VersionMinor")
         return {name: winreg.QueryValueEx(key, name)[0] for name in names}
+
+
+def test_only_the_exe_the_installer_put_here_for_all_users_is_that_copy(entry, monkeypatch, tmp_path):
+    path, exe = entry
+    assert not installed_for_all(exe, path)  # this entry is one user's
+    monkeypatch.setattr(winreg, "HKEY_LOCAL_MACHINE", winreg.HKEY_CURRENT_USER)
+    assert installed_for_all(exe, path)
+    assert not installed_for_all(tmp_path / "elsewhere" / "Vitralis.exe", path)
+    assert not installed_for_all(exe, path + "x")
+
+
+def test_an_entry_for_all_users_that_cant_be_read_is_nobodys(entry, monkeypatch, caplog):
+    path, exe = entry
+    monkeypatch.setattr(winreg, "HKEY_LOCAL_MACHINE", winreg.HKEY_CURRENT_USER)
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:
+        winreg.DeleteValue(key, "InstallLocation")
+    assert not installed_for_all(exe, path) and "can't be read" in caplog.text
 
 
 def test_the_installed_exe_sets_its_version(entry, caplog):

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/11 11:02:11.433417
-Revised: 2026/11/15 22:45:14.682112
+Revised: 2026/12/24 23:16:21.499994
 
 The overlay session behind the licence: nothing of the overlay exists while locked, it starts once the licence
 holds, and locking tears it all down (toolbar with its global hooks, canvases, captures, tray). The real toolbar
@@ -27,6 +27,7 @@ from vitralis.app import Session
 from vitralis.licence.gate import LicenceGate
 from vitralis.licence.rules import LicenceKind, LicenceStatus
 from vitralis.updates.checker import UpdateChecker
+from vitralis.updates.setup import Note
 
 pytestmark = pytest.mark.ui
 
@@ -320,6 +321,23 @@ def test_a_start_after_an_update_says_so_once(qapp, session, monkeypatch):
     assert session.trays[1].messages == []
 
 
+def test_a_start_after_a_setup_that_changed_nothing_says_why_once(session, monkeypatch, caplog):
+    note = Note("1.4.0", "1.5.0", "https://example.com/v1.5.0", "x.exe")
+    assert app_module.failed_setup(None, "1.4.0") is None and app_module.failed_setup(note, "1.5.0") is None
+    monkeypatch.setattr(app_module.sys, "executable", r"C:\Program Files\Vitralis\vitralis.exe")
+    failed = app_module.failed_setup(note, "1.4.0")
+    assert "1.5.0 left 1.4.0 in place" in caplog.text
+    session = session(failed_update=failed)
+    session.start()
+    assert session.trays[0].messages == [
+        r"Vitralis couldn't replace itself at C:\Program Files\Vitralis\vitralis.exe: the administrator step couldn't "
+        "replace it. Download it from the release page instead: https://example.com/v1.5.0"
+    ]
+    session.stop()
+    session.start()
+    assert session.trays[1].messages == []
+
+
 @pytest.mark.parametrize("unread", ["strokes_unreadable", "settings_unreadable"])
 def test_the_tray_says_when_changes_arent_being_saved(qapp, session, monkeypatch, unread):
     """Regression guard: only the log said so, and the drawings of the whole run were gone at the next start."""
@@ -416,7 +434,7 @@ def quiet_main(monkeypatch):
     """``main()`` up to building the QApplication, with logging and the cleanup recorded instead of run."""
     order = []
     monkeypatch.setattr(app_module, "setup_logging", lambda: order.append("logging"))
-    monkeypatch.setattr(app_module, "clean_after_updates", lambda current: order.append("clean"))
+    monkeypatch.setattr(app_module, "clean_after_updates", lambda current, note: order.append("clean"))
 
     def no_app(argv):
         order.append(("app", argv))
@@ -445,7 +463,8 @@ def test_wait_pid_quits_when_the_old_process_never_ends(monkeypatch, quiet_main,
 
 
 def test_cleanup_runs_only_in_the_packaged_exe(monkeypatch, tmp_path):
-    calls, synced = [], []
+    calls, synced, deleted = [], [], []
+    monkeypatch.setattr(app_module, "delete_setup", lambda *a: deleted.append(a))
     monkeypatch.setattr(app_module, "clean_leftovers", lambda *a: calls.append(a))
     monkeypatch.setattr(app_module, "sync_installed_version", lambda *a: synced.append(a))
     monkeypatch.setattr(app_module, "is_packaged", lambda: False)
@@ -453,14 +472,16 @@ def test_cleanup_runs_only_in_the_packaged_exe(monkeypatch, tmp_path):
     assert calls == [] and synced == []
     monkeypatch.setattr(app_module, "is_packaged", lambda: True)
     monkeypatch.setattr(app_module.sys, "executable", str(tmp_path / "vitralis-1.3.0.exe"))
-    app_module.clean_after_updates("1.4.0")
+    note = Note("1.3.0", "1.4.0", "", "x.exe")
+    app_module.clean_after_updates("1.4.0", note)
     deadline = time.monotonic() + 5
-    while not synced and time.monotonic() < deadline:
+    while not deleted and time.monotonic() < deadline:
         time.sleep(0.01)
     running, updates_dir, legacy = calls[0]
     assert running == tmp_path / "vitralis-1.3.0.exe" and updates_dir == app_module.download_dir()
     assert legacy == app_module.DATA_DIR / "updates"  # where 1.3 kept its download, tidied
     assert synced == [(tmp_path / "vitralis-1.3.0.exe", "1.4.0")]  # the installed-apps entry follows the update
+    assert deleted == [(note, app_module.download_dir())]
 
 
 # --- the overlay follows the screens and the toolbar ----------------------------------------------------------
@@ -642,9 +663,10 @@ def wired_main(qapp, monkeypatch, tmp_path):
     monkeypatch.setattr(app_module.sys, "argv", ["vitralis.exe"])
     monkeypatch.setattr(app_module, "setup_logging", lambda: record("logging"))
     monkeypatch.setattr(app_module, "install_error_logging", lambda: record("error logging"))
-    monkeypatch.setattr(app_module, "clean_after_updates", lambda current: record("clean"))
+    monkeypatch.setattr(app_module, "clean_after_updates", lambda current, note: record("clean"))
     monkeypatch.setattr(app_module, "set_app_user_model_id", lambda: record("identity"))
     monkeypatch.setattr(app_module, "mark_running", lambda: record("running mark"))
+    monkeypatch.setattr(app_module, "mark_for_everyone", lambda: record("mark for every session"))
     monkeypatch.setattr(app_module, "init_icons_dir", lambda: record("icons"))
     monkeypatch.setattr(app_module, "QApplication", lambda argv: record("app") or qapp)
     monkeypatch.setattr(app_module, "make_app_icon", lambda: qapp.windowIcon())
@@ -659,7 +681,7 @@ def wired_main(qapp, monkeypatch, tmp_path):
     updates = SimpleNamespace(checker=None, close=lambda: record("updates closed"))
     made = SimpleNamespace(order=order, instance=None, flushed=True)
     monkeypatch.setattr(app_module, "flush_writes", lambda timeout: record(("flush", timeout)) or made.flushed)
-    monkeypatch.setattr(app_module, "build_updates", lambda settings: record("updates") or updates)
+    monkeypatch.setattr(app_module, "build_updates", lambda settings, route: record("updates") or updates)
 
     class Gate:
         def __init__(self, licence, checks, on_unlock, on_lock, make_prompt) -> None:
@@ -711,6 +733,7 @@ def test_main_wires_everything_in_order_and_shuts_it_all_down_on_quit(qapp, wire
         "notify",
         "running mark",  # before listening: of two starts at the same moment only one goes on
         "listen",
+        "mark for every session",
         "clean",  # after the others: only the one running Vitralis tidies the downloaded updates
         "signals",
         "licence",
