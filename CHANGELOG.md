@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/08/04 12:03:36.212196
-+ Revised: 	2026/12/24 00:58:19.720348
++ Revised: 	2026/12/24 03:08:31.542174
 -->
 
 # Changelog
@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The GitLab pipeline: its lint repeated the PC's, and GitLab Pages no longer publishes the landing page, which is on GitHub Pages
+- Codeberg: its links on the landing page and in the guides, its release steps and its Pages pipeline; Vitralis is published on GitHub and GitLab only
 
 ## [1.4.0] - 2026-12-22
 

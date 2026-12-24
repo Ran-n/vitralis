@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/11/15 16:41:04.380156 )
-[//]: # (+ Revised: 	2026/11/21 18:29:12.951632 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/15 16:41:04.380156
++ Revised: 	2026/12/24 03:08:33.289918
+-->
 
 # Vitralis user guide
 
@@ -122,7 +122,7 @@ attach that file (and any `.damaged` file) to your report.
 
 ## Help
 
-Report a problem or ask a question on [GitHub](https://github.com/Ran-n/vitralis/issues),
-[GitLab](https://gitlab.com/Ran-n/vitralis/-/issues) or [Codeberg](https://codeberg.org/ran-n/vitralis/issues);
+Report a problem or ask a question on [GitHub](https://github.com/Ran-n/vitralis/issues) or
+[GitLab](https://gitlab.com/Ran-n/vitralis/-/issues);
 [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-bugs) says what a good report has in it. For a license key, a reset
 or an extension, write to ran.hash@proton.me.

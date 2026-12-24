@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/04/27 10:48:03.565778 )
-[//]: # (+ Revised: 	2026/11/21 18:29:12.167582 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/04/27 10:48:03.565778
++ Revised: 	2026/12/24 03:08:32.145948
+-->
 
 <div align="center">
 
@@ -22,7 +22,6 @@ and the rest of the time your clicks go straight through them.
 
 [![GitHub releases](https://img.shields.io/badge/GitHub-releases-181717?logo=github&style=flat-square)](https://github.com/Ran-n/vitralis/releases)
 [![GitLab releases](https://img.shields.io/badge/GitLab-releases-FC6D26?logo=gitlab&style=flat-square)](https://gitlab.com/Ran-n/vitralis/-/releases)
-[![Codeberg releases](https://img.shields.io/badge/Codeberg-releases-2185D0?logo=codeberg&style=flat-square)](https://codeberg.org/ran-n/vitralis/releases)
 
 [![Version](https://img.shields.io/github/v/release/Ran-n/vitralis?label=version)](https://github.com/Ran-n/vitralis/releases/latest)
 [![Windows 10 and later](https://img.shields.io/badge/platform-Windows_10%2B-0078D6)](#download-and-install)
@@ -102,7 +101,7 @@ overlay follows.
 ## Download and install
 
 Get it from the [latest release](https://github.com/Ran-n/vitralis/releases/latest), also on
-[GitLab](https://gitlab.com/Ran-n/vitralis/-/releases) and [Codeberg](https://codeberg.org/ran-n/vitralis/releases).
+[GitLab](https://gitlab.com/Ran-n/vitralis/-/releases).
 
 | System | File | What it is |
 |---|---|---|
@@ -224,8 +223,8 @@ That's what Vitralis puts over your screen, and why its logo is a V in stained g
 <details>
 <summary><b>Where do I report a problem?</b></summary>
 
-Open an issue on [GitHub](https://github.com/Ran-n/vitralis/issues),
-[GitLab](https://gitlab.com/Ran-n/vitralis/-/issues) or [Codeberg](https://codeberg.org/ran-n/vitralis/issues)
+Open an issue on [GitHub](https://github.com/Ran-n/vitralis/issues) or
+[GitLab](https://gitlab.com/Ran-n/vitralis/-/issues)
 (see [Reporting Bugs](CONTRIBUTING.md#reporting-bugs)), and attach `%APPDATA%\Vitralis\vitralis.log` if you can.
 </details>
 

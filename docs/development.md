@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/15 16:41:04.658676
-+ Revised: 	2026/12/24 00:58:19.786761
++ Revised: 	2026/12/24 03:08:32.987828
 -->
 
 # Developing Vitralis
@@ -29,7 +29,6 @@ Python 3.13 and [uv](https://docs.astral.sh/uv/), on Windows. Clone from any for
 |---|---|---|
 | GitHub | `https://github.com/Ran-n/vitralis.git` | `git@github.com:Ran-n/vitralis.git` |
 | GitLab | `https://gitlab.com/Ran-n/vitralis.git` | `git@gitlab.com:Ran-n/vitralis.git` |
-| Codeberg | `https://codeberg.org/ran-n/vitralis.git` | `git@codeberg.org:ran-n/vitralis.git` |
 
 ```
 git clone https://github.com/Ran-n/vitralis.git
@@ -207,13 +206,8 @@ Assets are signed as the checkout's version, so sign from the tag.
    `src/vitralis/_version.py` behind (ignored by git, it wins over the
    package metadata): delete it and sign again.
 5. Attach the same twelve files to the GitLab release
-   (`glab release create vX.Y.Z <files>`) and the Codeberg one. GitLab must
-   have every file, `.b3` and `.minisig`: the updater asks it on every check,
-   beside GitHub. Codeberg caps the account's release files at 1.5 GiB; when
-   it refuses one, free space as the maintainer's release rules say and, if
-   it still won't fit, leave that file out and say in the Codeberg notes
-   that it is on GitHub and GitLab (1.4.0's installer is missing there for
-   this reason).
+   (`glab release create vX.Y.Z <files>`). GitLab must have every file, `.b3`
+   and `.minisig`: the updater asks it on every check, beside GitHub.
 6. Publish the GitHub draft. The updater only sees published releases that
    aren't pre-releases.
 

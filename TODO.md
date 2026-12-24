@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/11/11 17:31:20.784664 )
-[//]: # (+ Revised: 	2026/11/24 13:36:07.453675 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/11 17:31:20.784664
++ Revised: 	2026/12/24 03:08:32.484934
+-->
 
 # TODO
 
@@ -658,8 +658,8 @@ and the build reports through a logger.
 **Why:** `~/.claude/memory/feedback_site_organization.md`: files served to visitors sit in one folder (e.g.
 `public/`), apart from the repo's docs. GitHub Pages serves `main:/docs` (`gh api repos/Ran-n/vitralis/pages`), so
 `docs/index.html` and `docs/assets/` share a folder with `development.md`, `user-guide.md` and `design-decisions.md`,
-which Pages serves too. A `pages` branch (local `bd58f8b`, Codeberg `d308186`) holds an older copy of the site.
-**Goal:** the site lives in `public/` and is published from there on every forge that serves it, at the same URLs;
+which Pages serves too.
+**Goal:** the site lives in `public/` and is published from there on GitHub Pages, at the same URLs;
 `docs/` holds only documentation.
 
 ### Behaviour
@@ -675,9 +675,7 @@ which Pages serves too. A `pages` branch (local `bd58f8b`, Codeberg `d308186`) h
 2. `git mv docs/index.html docs/assets public/`; fix every link to `docs/assets/` (README images included).
 3. `.github/workflows/pages.yml`: upload `public/` with `actions/upload-pages-artifact` and deploy it; switch the
    repo's Pages source to GitHub Actions.
-4. Find how GitLab and Codeberg serve the site today (the `pages` branch); publish `public/` there the same way, or
-   through each forge's Pages mechanism, keeping the URLs.
-5. Check every URL in `reference_page_handoff.md` answers 200 with the new page.
+4. Check every URL in `reference_page_handoff.md` answers 200 with the new page.
 
 ### Tests
 - None in pytest; evidence: each Pages URL serves the new build.
@@ -686,7 +684,7 @@ which Pages serves too. A `pages` branch (local `bd58f8b`, Codeberg `d308186`) h
 - `docs/development.md` repository layout. Changelog: none (same site).
 
 ### Done when
-- [ ] `docs/` holds no served file; the site is served from `public/` at the same URLs on every forge.
+- [ ] `docs/` holds no served file; the site is served from `public/` at the same URLs.
 
 ## 25. Drop trailing full stops from the unreleased changelog entries
 
