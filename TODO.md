@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/11 17:31:20.784664
-+ Revised: 	2026/12/24 03:08:32.484934
++ Revised: 	2026/12/27 03:59:19.710216
 -->
 
 # TODO
@@ -191,7 +191,9 @@ always picks `breren-logo-dark.svg`. On 2026-11-23 the user confirmed this is a 
 2. A theme module (`src/vitralis/theme.py`): the active scheme, the OS reading, the saved choice, and a signal open
    windows listen to so they restyle at once.
 3. `widgets.py`, `toolbar.py`, `settings.py`, `about.py`, `snapshots.py`, `color_picker.py`, `licence/window.py`,
-   `tray.py`: take colours from the palette, never literals.
+   `tray.py`, `language_picker.py` (the arrow) and `updates/notice.py`: take colours from the palette, never literals.
+   In `styles.py` that includes `LANGUAGE_MENU`, `FOCUS_RING` and `link_btn`. The flags stay as they are: their edge
+   (`FLAG_EDGE` in `icons.py`) shows on light and dark.
 4. `icons.py` and `media/logo/`: `breren-logo-light.svg`, the original's shapes unchanged with only its light colours
    (`#33302e`, `#4a4542`, `#635d59`, `#6b4423`, from `feedback_about_section.md`), chosen per scheme.
 5. Settings: a **Theme** row (System, Light, Dark), translated in every language of `translations.py`.
