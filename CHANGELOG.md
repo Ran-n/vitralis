@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/08/04 12:03:36.212196
-+ Revised: 	2026/12/27 03:35:04.258289
++ Revised: 	2026/12/27 03:37:21.094556
 -->
 
 # Changelog
@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-27
 
 ### Added
 
