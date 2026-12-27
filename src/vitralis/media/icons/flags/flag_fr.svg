@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
   <!-- France: blue, white, red vertical tricolor -->
-  <rect width="640" height="480" fill="#ED2939"/>
-  <rect width="426" height="480" fill="white"/>
-  <rect width="213" height="480" fill="#002395"/>
+  <rect x="0" y="0" width="600" height="400" fill="#ED2939"/>
+  <rect x="0" y="0" width="400" height="400" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="200" height="400" fill="#002395"/>
 </svg>

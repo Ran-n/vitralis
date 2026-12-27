@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/11 11:02:11.187945
-Revised: 2026/11/15 17:01:39.270035
+Revised: 2026/12/27 03:35:08.402990
 
 Keeps Vitralis behind its licence. The overlay, the toolbar, the tray and the global hotkeys only exist while
 the licence holds (``on_unlock`` builds them, ``on_lock`` tears them down); otherwise the licence window asks
@@ -18,6 +18,7 @@ import datetime as dt
 import logging
 import threading
 from collections.abc import Callable
+from functools import partial
 from typing import Protocol
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
@@ -63,7 +64,7 @@ class LicenceGate(QObject):
     error = pyqtSignal(str)
     """A translated sentence for something that went wrong without changing the licence."""
     _finished = pyqtSignal(object, object)
-    """(status or ``None``, error text or ``None``) from a worker thread."""
+    """(status or ``None``, what makes the error's text or ``None``) from a worker thread."""
     _reported = pyqtSignal(object)
     """A status from the daily checker's thread."""
 
@@ -87,6 +88,8 @@ class LicenceGate(QObject):
         self._started = False
         self._watched: LicenceStatus | None = None
         """What the saved licence said the last time it was asked, so the watch acts on changes only."""
+        self._error: Callable[[], str] | None = None
+        """What went wrong last, said in the language of the moment."""
         self._worker: threading.Thread | None = None
         self._finished.connect(self._on_finished)
         self._reported.connect(self.apply)
@@ -121,7 +124,8 @@ class LicenceGate(QObject):
         self._watched = self._licence.status()
         self.apply(self._watched)
         if self._licence.unreadable is not None:  # another program holds the file: say so, never overwrite it
-            self._report_error(save_failed_message(self._licence.unreadable))
+            unreadable = self._licence.unreadable
+            self._report_error(lambda: save_failed_message(unreadable))
 
     @property
     def working(self) -> bool:
@@ -195,18 +199,18 @@ class LicenceGate(QObject):
                 self._finished.emit(work(), None)
             except LicenceCheckFailed as ex:
                 logger.warning("licence check failed: %s", ex)
-                self._finished.emit(None, _check_failed_message(ex))
+                self._finished.emit(None, partial(_check_failed_message, ex))
             except LicenceStoreError as ex:
                 logger.error("the licence couldn't be saved: %s", ex)
-                self._finished.emit(None, save_failed_message(str(ex)))
+                self._finished.emit(None, partial(save_failed_message, str(ex)))
             except Exception as ex:  # a bug must not leave the window waiting for ever
                 logger.exception("licence %s failed unexpectedly", name)
-                self._finished.emit(None, save_failed_message(f"{type(ex).__name__}: {ex}"))
+                self._finished.emit(None, partial(save_failed_message, f"{type(ex).__name__}: {ex}"))
 
         self._worker = threading.Thread(target=worker, name=f"vitralis-licence-{name}", daemon=True)
         self._worker.start()
 
-    def _on_finished(self, status: LicenceStatus | None, error: str | None) -> None:
+    def _on_finished(self, status: LicenceStatus | None, error: Callable[[], str] | None) -> None:
         finish(self._worker, "the licence check")
         self._set_busy(False)
         self._watched = self._licence.status()
@@ -214,10 +218,15 @@ class LicenceGate(QObject):
         if error is not None:
             self._report_error(error)
 
-    def _report_error(self, text: str) -> None:
-        self.error.emit(text)
+    def error_text(self) -> str:
+        """What went wrong last, in the current language, so a window showing it can say it again in another."""
+        return "" if self._error is None else self._error()
+
+    def _report_error(self, error: Callable[[], str]) -> None:
+        self._error = error
+        self.error.emit(error())
         if self._prompt is not None:
-            self._prompt.show_error(text)
+            self._prompt.show_error(error())
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy

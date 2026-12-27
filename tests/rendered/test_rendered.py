@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 16:56:38.576341
-Revised: 2026/11/15 22:34:51.165808
+Revised: 2026/12/27 03:35:19.458432
 
 Vitralis as Windows draws it: the real toolbar, its windows and an overlay canvas run in a process of their own
 (``driver.py``) on a scratch data folder, clicked and dragged with posted window messages and looked at with
@@ -238,6 +238,8 @@ def test_the_windows_stay_off_the_screen(app):
     cloaked = app.cloaked()
     assert {"Toolbar", "Canvas", "InfoWindow"} <= set(cloaked) and all(cloaked.values()), cloaked
     app.click("info.close")
+    app.ask("lock")
+    assert app.cloaked()["LicenceWindow"]
 
 
 def test_the_toolbar_shows_the_vitralis_icon(app):
@@ -259,6 +261,47 @@ def test_the_logo_and_name_are_in_the_middle_of_the_toolbar(app):
     toolbar_width = app.where("toolbar")[3]
     middle = (left + name_left + lit[-1] + 1) / 2
     assert abs(middle - toolbar_width / 2) <= 2, (middle, toolbar_width / 2)
+
+
+# --- the language and the licence window ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("language", ["English", "Galego", "日本語"])
+def test_the_languages_are_flags_and_names_in_settings(running, language):
+    running.start(language)
+    running.click("toolbar._settings_btn")
+    baseline(running, "settings.language_picker", f"language-{LANGUAGES[language]}")
+    running.click("settings.language_picker")
+    baseline(running, "settings.language_picker.menu_list", f"languages-{LANGUAGES[language]}")
+    running.click("settings.language_picker.menu_list", at=(0.4, 0.61))  # the sixth of nine: Deutsch
+    assert running.state()["language"] == "Deutsch" and running.state()["panels"] == ["settings"]
+    baseline(running, "settings", "panel-settings-de")
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_licence_window_in_every_language(running, language):
+    running.start()
+    running.ask("lock", language=language)
+    running.settle()
+    baseline(running, "licence", f"licence-{LANGUAGES[language]}")
+
+
+def test_the_flag_on_the_licence_window_changes_its_language_there_and_then(app):
+    app.ask("lock")
+    app.settle()
+    app.click("licence.language_picker")
+    baseline(app, "licence.language_picker.menu_list", "languages-en")
+    app.click("licence.language_picker.menu_list", at=(0.4, 0.06))  # the first: Galego
+    assert app.state()["language"] == "Galego" and app.state()["locked"]
+    baseline(app, "licence", "licence-gl")
+
+
+def test_the_licence_window_offers_a_new_version(app):
+    app.ask("lock", language="Galego")
+    app.click("licence.update_link.button")
+    app.until(lambda state: state["update_offered"])
+    app.settle()
+    baseline(app, "licence", "licence-update-gl")
 
 
 # --- its windows --------------------------------------------------------------------------------------------

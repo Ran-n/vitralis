@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/15 21:39:56.968445
-Revised: 2026/11/15 21:40:18.471995
+Revised: 2026/12/27 03:35:08.907211
 
 How the licence window looks: its width, its text styles, the Vitralis logo and name at its top, the labels and
 the key field it is made of, and the dark rounded panel it is painted on. What it does is in ``window.py``.
@@ -38,13 +38,14 @@ PANEL_FILL = QColor(18, 18, 22, 230)
 PANEL_RADIUS = 9
 
 
-def close_row(button: QPushButton) -> QHBoxLayout:
-    """``button`` as the window's ✕, at the top right."""
+def top_row(language: QPushButton, button: QPushButton) -> QHBoxLayout:
+    """The window's top right corner: the flag that changes the ``language`` and ``button`` as the ✕."""
     button.setText("✕")
     button.setFixedSize(22, 22)
     button.setStyleSheet(danger_btn())
     row = QHBoxLayout()
     row.addStretch()
+    row.addWidget(language)
     row.addWidget(button)
     return row
 

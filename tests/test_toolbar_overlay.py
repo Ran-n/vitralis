@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 00:23:14.471868
-Revised: 2026/11/15 22:45:17.760485
+Revised: 2026/12/27 03:35:20.004617
 
 The real toolbar driving real canvases and captures on the offscreen ``QApplication`` (its system-wide hooks
 replaced by inert stand-ins, as in ``test_toolbar``): modes, Esc, quitting once, undo across screens, the tool,
@@ -18,7 +18,7 @@ import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
 from PyQt6.QtGui import QCloseEvent, QMouseEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QComboBox, QLabel
+from PyQt6.QtWidgets import QApplication, QLabel
 
 import vitralis.persistence as persistence
 import vitralis.settings as settings_module
@@ -447,7 +447,7 @@ def test_the_windows_titles_are_in_the_ui_language(overlay):
         "info": f"Vitralis — {español['About']}",
         "color": f"Vitralis — {español['Pick color']}",
     }
-    bar._settings_win.findChild(QComboBox).setCurrentText("Deutsch")  # picked in Settings
+    bar._settings_win.language_picker.rows["Deutsch"].trigger()  # picked in Settings
     deutsch = _TRANSLATIONS["Deutsch"]
     assert bar._settings_win.windowTitle() == f"Vitralis — {deutsch['Settings']}"
     assert bar._color_win.windowTitle() == f"Vitralis — {deutsch['Pick color']}"
@@ -530,7 +530,7 @@ def test_the_wheel_cycles_the_palette_only_while_vitralis_has_the_focus(overlay,
 
 
 def test_the_wheel_over_one_of_the_toolbars_windows_leaves_the_colour_alone(overlay, monkeypatch):
-    """Regression guard: scrolling the snapshot list or the language box also changed the pen's colour."""
+    """Regression guard: scrolling the snapshot list or the settings also changed the pen's colour."""
     bar = overlay.bar
     bar._open_snapshots()
     bar.open_settings()

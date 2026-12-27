@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/08/04 12:03:36.212196
-+ Revised: 	2026/12/25 00:08:34.896330
++ Revised: 	2026/12/27 03:35:04.258289
 -->
 
 # Changelog
@@ -12,6 +12,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- The license window has a flag in its top right corner that changes the language there and then
+- The license window looks for updates: it offers a new version with **Update and restart**, even one skipped in Settings or with the automatic checks off, and has a **Check for updates now** link
+- Before a language is picked, a copy that wasn't installed starts in the system's language instead of English
+
+### Changed
+
+- Vitralis looks for updates two seconds after every start, however recent the last check was, then every hour, and 15 minutes after a check that failed or a release still going up; before, a new version could go unnoticed for a day
+- The language is changed from a button with its flag that opens the list, each language with its flag and its own name
+- All the flags are the same size with a thin edge, drawn sharp at every screen scaling, and English has the United Kingdom's flag
+- An update being downloaded goes on when the license stops holding, on the license window
+
+### Fixed
+
+- An update that didn't go through is said on the license window too, with the release page to download it from, instead of only once unlocked
+- Changing to a language with longer words in Settings cut them off until the window was opened again
+- The Galego reintegrado flag had a black patch where its white is
+- The landing page's Galician flag had its band running the wrong way
 
 ## [1.5.0] - 2026-12-25
 

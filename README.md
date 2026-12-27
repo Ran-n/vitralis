@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/04/27 10:48:03.565778
-+ Revised: 	2026/12/24 23:16:19.427935
++ Revised: 	2026/12/27 03:35:04.647036
 -->
 
 <div align="center">
@@ -157,7 +157,7 @@ Everything else (tools, snapshots, shortcuts, updates, and what to do when somet
 
 - **No account, no telemetry.** Vitralis sends nothing about what you draw or do.
 - **The license is checked online.** Breren's license server (`clavren.breren.com`) is asked when you activate and once a day, with the key, this computer's name and the app version. Vitralis keeps working offline for up to 30 days.
-- **The update check sends nothing about you.** Once a day it asks GitHub and GitLab for the latest release. Turn it off in **Settings › Updates**.
+- **The update check sends nothing about you.** At every start, and once an hour while it runs, it asks GitHub and GitLab for the latest release. Turn it off in **Settings › Updates**; the license window, where Settings can't be opened, still looks.
 - **Your drawings stay on your computer,** in `%APPDATA%\Vitralis`, with your snapshots, settings and log. Uninstalling keeps them.
 
 > [!WARNING]
@@ -202,7 +202,7 @@ No: it draws over what is already on your screen. For a blank page, draw over an
 <details>
 <summary><b>How do I update it?</b></summary>
 
-Vitralis checks once a day. When a new version is out, the Settings button gets a dot; open **Settings ›
+Vitralis checks every time it starts, and once an hour while it runs. When a new version is out, the Settings button gets a dot; open **Settings ›
 Updates** and press **Update and restart**. It checks the download is genuine before installing it.
 </details>
 

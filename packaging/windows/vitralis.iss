@@ -102,7 +102,7 @@ fr.StartWithWindows=Lancer Vitralis à l'ouverture de la session Windows
 de.StartWithWindows=Vitralis bei der Windows-Anmeldung starten
 zh.StartWithWindows=登录 Windows 时启动 Vitralis
 ja.StartWithWindows=Windows へのサインイン時に Vitralis を起動する
-; the language as Vitralis's Settings names it (vitralis.settings.LANGUAGES)
+; the language as Vitralis's Settings names it (vitralis.languages.LANGUAGES)
 en.AppLanguage=English
 gl.AppLanguage=Galego
 glr.AppLanguage=Galego reintegrado

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/15 14:27:08.591673
-+ Revised: 	2026/12/24 23:30:58.700704
++ Revised: 	2026/12/27 03:35:04.926037
 -->
 
 # Design decisions
@@ -122,3 +122,30 @@ their setup and run it as an administrator, as here, though not all of them keep
   quit it. Vitralis holds its running mark under `Global\` too, so the setup sees it from any session.
 - Uninstalling removes the start-with-Windows entry of whoever uninstalls. Another user's stays and does nothing,
   because Windows skips an entry whose program is gone.
+
+## 4. Updates and the language stay within reach while Vitralis is locked
+
+**Context.** Without a valid licence only the licence window shows, and Settings, where updates and the language
+are, can't be opened. A bug in the licence check itself could then never be fixed by an update, and someone who
+doesn't read the window's language couldn't change it.
+
+**Decision.** The update checks belong to the program, not to the overlay: they start two seconds after every start
+and go on every hour, locked or not. While locked they run even when switched off in Settings, and a skipped version
+is offered all the same, because there is nowhere to turn either back; once unlocked, both choices hold again. The
+licence window shows the offer at its top and **Check for updates now** at its foot, and has one setting, the flag in
+its corner that changes the language.
+
+The time of the last check is saved but decides nothing. It used to put the check at start off for up to a day, so a new version
+could go unnoticed that long. The next check is kept as a time on the clock, looked at every 30 seconds, because a
+timer of an hour may stand still while the computer sleeps.
+
+Before a language is picked, the installer's comes first and the system's second: whoever ran the installer already
+answered the question. "System" isn't in the list, because it isn't a language and has no flag.
+
+**Compared with common practice.** Most apps check once a day or at start. An hourly request to each forge's public
+release list is small (GitHub allows 60 an hour from one address without signing in) and carries nothing about the user.
+
+**Consequences.**
+- Several copies behind one shared address could reach GitHub's limit; GitLab still answers then, and the check is
+  tried again 15 minutes later when neither does.
+- A licence that ends in the middle of a download no longer stops it: the licence window shows its progress.

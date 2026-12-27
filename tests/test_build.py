@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 19:56:04.526845
-Revised: 2026/12/24 23:16:21.636825
+Revised: 2026/12/27 03:35:19.693732
 
 ``uv run build`` and the installer: the release target the exe is built with (a value that isn't a target
 stops the build), the files the packaged exe reads, the installer script's command line, a real compile of
@@ -20,7 +20,7 @@ import pytest
 
 from vitralis import build, build_exe
 from vitralis.installed import INSTALLER_GUID
-from vitralis.settings import LANGUAGES
+from vitralis.languages import LANGUAGES
 from vitralis.updates.target import asset_name, installer_name
 
 ROOT = Path(__file__).resolve().parent.parent

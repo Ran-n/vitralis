@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 16:56:37.129213
-Revised: 2026/11/15 22:34:50.632943
+Revised: 2026/12/27 03:35:19.402113
 
 The real toolbar, its windows and one overlay canvas, running as a process of its own for the rendered tests:
 ``python -m tests.rendered.driver <data folder>``. It reads one JSON command per line on stdin and answers each
@@ -36,24 +36,26 @@ for name in ("VITRALIS_UPDATE_SOURCES", "VITRALIS_UPDATE_KEY", "VITRALIS_UPDATE_
 from PyQt6.QtCore import QPoint, QRect, QThread, pyqtSignal
 from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QLineEdit, QPushButton, QWidget
 
-from tests.licence.fakes import START, FakeClock, licensed
+from tests.licence.fakes import START, FakeClock, licensed, make_licence
 from tests.rendered import hero
 from tests.rendered.hidden import Cloaker, is_cloaked, shown
 from tests.rendered.personal import refuse_personal
 from tests.updates.fakes import NOON, TARGET, FakeFeed, MemorySettings
+from vitralis import styles as styles_module
 from vitralis import toolbar as toolbar_module
 from vitralis.app import set_app_user_model_id
 from vitralis.canvas import Canvas, DrawCapture
 from vitralis.icons import init_icons_dir
 from vitralis.licence.client import LicenceChecks
 from vitralis.licence.gate import LicenceGate
+from vitralis.licence.window import LicenceWindow
 from vitralis.models import Tool
 from vitralis.persistence import flush_writes, forget_strokes, list_snapshots, load_strokes_for
 from vitralis.settings import SettingsManager
 from vitralis.toolbar import Toolbar
 from vitralis.translations import set_language
 from vitralis.tray import make_app_icon
-from vitralis.updates.checker import UpdateChecker
+from vitralis.updates.checker import Installer, UpdateChecker
 
 CANVAS = QRect(420, 80, 360, 240)
 TOOLBAR_AT = QPoint(60, 80)
@@ -99,6 +101,7 @@ class Driver:
         self.canvas: Canvas | None = None
         self.capture: DrawCapture | None = None
         self.bar: Toolbar | None = None
+        self.licence: LicenceWindow | None = None
         licence = licensed(FakeClock(START))
         self.gate = LicenceGate(licence, LicenceChecks(licence), lambda: None, lambda: None, self._no_prompt)
         self.gate.begin()
@@ -135,7 +138,8 @@ class Driver:
             self.app.processEvents()
 
     def window(self, name: str) -> QWidget:
-        windows = {"toolbar": self.bar, "canvas": self.canvas, "capture": self.capture, **self.bar._panels}
+        windows = {"toolbar": self.bar, "canvas": self.canvas, "capture": self.capture, "licence": self.licence}
+        windows |= self.bar._panels
         return windows[name]
 
     def part(self, path: str) -> QWidget:
@@ -163,7 +167,35 @@ class Driver:
         self.build()
         return {}
 
+    def do_lock(self, language: str = "English", **_) -> dict:
+        """The licence window of a Vitralis with no key, in ``language``, over an updater that can install."""
+        self.do_unlock()
+        settings = SettingsManager()
+        settings.set_language(language)
+        set_language(language)
+        licence = make_licence(FakeClock(START))
+        exe = Path(sys.argv[1], "vitralis.exe")
+        installer = Installer(exe, lambda *_: exe, swap=lambda *_: None, writable=lambda _: True)
+        updates = UpdateChecker(FakeFeed(), MemorySettings(), VERSION, TARGET, lambda: NOON, installer)
+        gate = LicenceGate(licence, LicenceChecks(licence), lambda: None, lambda: None, self._no_prompt)
+        self.updates = updates
+        self.licence = LicenceWindow(gate, settings, updates, quit_app=lambda: None)
+        self.licence.activateWindow = lambda: None  # the user's own window keeps the keyboard
+        self.licence.show_status(licence.status())
+        self.licence.key_field.clearFocus()
+        self.licence.move(TOOLBAR_AT)
+        return {}
+
+    def do_unlock(self, **_) -> dict:
+        """Close the licence window ``lock`` opened."""
+        if self.licence is not None:
+            self.licence.dismiss()
+            self.licence = None
+            self.updates = self._updates()
+        return {}
+
     def do_wipe(self, **_) -> dict:
+        self.do_unlock()
         self.teardown()
         self.bar = None
         flush_writes()
@@ -269,6 +301,8 @@ class Driver:
             "visible": self.canvas.isVisible(),
             "undo_enabled": bar._undo_btn.isEnabled(),
             "busy": self.updates.busy or self.gate.busy or bool(snapshots and snapshots.busy),
+            "locked": self.licence is not None and self.licence.isVisible(),
+            "language": SettingsManager().language(),
             "update_offered": self.updates.status.offer is not None,
             "snapshot_names": [snapshots._list.item(row).text() for row in range(snapshots._list.count())]
             if snapshots
@@ -298,6 +332,9 @@ def main() -> None:
     toolbar_module.GlobalHotkeyThread = InertThread
     toolbar_module.GlobalMouseWheelThread = InertThread
     toolbar_module.app_version = lambda: VERSION
+    # whether Windows gives this copy the keyboard depends on what else is open: the pictures mustn't
+    toolbar_module.Toolbar._is_vitralis_focused = lambda self: False
+    styles_module.FOCUS_RING = ""
     init_icons_dir()
     set_app_user_model_id()  # as main() does: the taskbar shows Vitralis's icon, not Python's
     app = QApplication(sys.argv[:1])

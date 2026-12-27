@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/15 16:41:04.658676
-+ Revised: 	2026/12/24 23:16:19.715696
++ Revised: 	2026/12/27 03:35:05.223645
 -->
 
 # Developing Vitralis
@@ -48,7 +48,7 @@ Windows account. Run from source, Vitralis is a build from source: it never chec
 | `src/vitralis/media/logo` | the logos: `icon.png` (toolbar, windows, exe), `icon_title.png` (the README's header), `breren-logo.svg` (Breren's original logo, the README's footer; it follows the reader's light or dark theme) and `breren-logo-dark.svg` (the same logo in its dark-background colours, for About: Qt ignores the theme switch) |
 | `src/vitralis/media/icons` | the toolbar's icons and the language flags |
 | `src/vitralis/licence` | the license gate and its Clavren client |
-| `src/vitralis/updates` | the updater: rules, release target and file names, signatures, forges, download, install (`install` for a copy that replaces itself, `setup` and `elevation` for one its setup replaces), its Settings section |
+| `src/vitralis/updates` | the updater: rules, release target and file names, signatures, forges, download, install (`install` for a copy that replaces itself, `setup` and `elevation` for one its setup replaces), its Settings section and what the license window shows of it |
 | `src/vitralis/sign.py` | `vitralis-sign`, the release signing tool |
 | `packaging/ci.sh` | the checks before every push (locked install, format, lint, tests with the coverage gate), which GitHub also runs for pull requests |
 | `packaging/windows` | the Inno Setup installer, `build-installer.ps1` and `test-installer.ps1` |

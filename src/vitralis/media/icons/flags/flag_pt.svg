@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
-  <rect width="256" height="480" fill="#006600"/>
-  <rect x="256" width="384" height="480" fill="#CC0000"/>
-  <circle cx="256" cy="240" r="88" fill="#FFCC00"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Portugal: green 2/5, red 3/5, the yellow of its arms on the seam -->
+  <rect x="0" y="0" width="240" height="400" fill="#006600"/>
+  <rect x="240" y="0" width="360" height="400" fill="#CC0000"/>
+  <circle cx="240" cy="200" r="75" fill="#FFCC00"/>
 </svg>

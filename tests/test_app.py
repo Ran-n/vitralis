@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/11 11:02:11.433417
-Revised: 2026/12/24 23:16:21.499994
+Revised: 2026/12/27 03:35:19.547602
 
 The overlay session behind the licence: nothing of the overlay exists while locked, it starts once the licence
 holds, and locking tears it all down (toolbar with its global hooks, canvases, captures, tray). The real toolbar
@@ -80,6 +80,11 @@ class FakeSignal:
     def emit(self) -> None:
         for slot in self.slots:
             slot()
+
+
+class QuietSignal(FakeSignal):
+    def disconnect(self, slot) -> None:
+        self.slots.remove(slot)
 
 
 class FakeTray(FakeWidget):
@@ -285,19 +290,28 @@ def check(qapp, checker) -> None:
     wait_until(qapp, lambda: not checker.busy)
 
 
-def test_the_toolbar_gets_the_updater_and_the_checks_start_and_stop_with_the_session(session, updates):
+def test_the_toolbar_gets_the_updater_and_the_checks_outlive_the_session(session, updates):
+    """A licence that ends takes the overlay down, not the updates: the licence window offers them."""
+    session = session(updates=updates)
+    updates.start()
+    session.start()
+    assert of(FakeToolbar)[0].kwargs["updates"] is updates
+    session.stop()
+    assert updates.next_check is not None
+
+
+def test_a_version_found_while_locked_is_told_once_unlocked(qapp, session, updates):
+    check(qapp, updates)
     session = session(updates=updates)
     session.start()
-    assert of(FakeToolbar)[0].kwargs["updates"] is updates and updates._timer.isActive()
-    session.stop()
-    assert not updates._timer.isActive()
+    assert session.trays[0].messages == ["Vitralis 1.4.0 is available."]
 
 
 def test_a_new_version_is_told_once_in_the_tray(qapp, session, updates):
     session = session(updates=updates)
     session.start()
     check(qapp, updates)
-    check(qapp, updates)  # the daily re-check of the same version doesn't nag
+    check(qapp, updates)  # the hourly re-check of the same version doesn't nag
     assert session.trays[0].messages == ["Vitralis 1.4.0 is available."]
 
 
@@ -678,14 +692,22 @@ def wired_main(qapp, monkeypatch, tmp_path):
         licence="licence", checks="checks", close=lambda working: record(("licence closed", working))
     )
     monkeypatch.setattr(app_module, "build_licence", lambda data_dir: record("licence") or parts)
-    updates = SimpleNamespace(checker=None, close=lambda: record("updates closed"))
+    checker = SimpleNamespace(
+        changed=QuietSignal(),
+        status=SimpleNamespace(offer=None),
+        start=lambda: record("checks"),
+        stop=lambda: record("checks stopped"),
+        set_locked=lambda locked: record(("locked", locked)),
+    )
+    updates = SimpleNamespace(checker=checker, close=lambda: record("updates closed"))
     made = SimpleNamespace(order=order, instance=None, flushed=True)
     monkeypatch.setattr(app_module, "flush_writes", lambda timeout: record(("flush", timeout)) or made.flushed)
     monkeypatch.setattr(app_module, "build_updates", lambda settings, route: record("updates") or updates)
 
     class Gate:
         def __init__(self, licence, checks, on_unlock, on_lock, make_prompt) -> None:
-            order.append(("gate", licence, checks, make_prompt))
+            order.append(("gate", licence, checks))
+            made.unlock, made.lock = on_unlock, on_lock
 
         def begin(self) -> None:
             record("begin")
@@ -723,7 +745,7 @@ def test_main_wires_everything_in_order_and_shuts_it_all_down_on_quit(qapp, wire
     with pytest.raises(SystemExit) as raised:
         app_module.main()
     assert raised.value.code == 0
-    gate = ("gate", "licence", "checks", app_module.LicenceWindow)
+    gate = ("gate", "licence", "checks")
     assert wired_main.order == [
         "logging",
         "error logging",
@@ -739,7 +761,9 @@ def test_main_wires_everything_in_order_and_shuts_it_all_down_on_quit(qapp, wire
         "licence",
         "updates",
         gate,
+        ("locked", True),  # so the first check runs whatever Settings says
         "begin",
+        "checks",
         "exec",
     ]
     assert len(wired_main.instance.activated.slots) == 1  # a second start shows this one's toolbar
@@ -749,11 +773,24 @@ def test_main_wires_everything_in_order_and_shuts_it_all_down_on_quit(qapp, wire
         "timer stopped",
         "instance closed",
         "session stopped",
+        "checks stopped",
         "gate shut down",
         ("licence closed", False),
         "updates closed",
         ("flush", app_module.FLUSH_SECONDS),  # last: everything that saves has stopped
     ]
+
+
+def test_what_settings_says_of_updates_holds_before_the_overlay_starts(wired_main, monkeypatch):
+    """Regression guard: a skipped version, offered while locked, was announced in the tray once unlocked."""
+    wired_main.use_instance(running=False)
+    with pytest.raises(SystemExit):
+        app_module.main()
+    monkeypatch.setattr(Session, "start", lambda self: wired_main.order.append("session started"))
+    del wired_main.order[:]
+    wired_main.unlock()
+    wired_main.lock()
+    assert wired_main.order == [("locked", False), "session started", "session stopped", ("locked", True)]
 
 
 def test_another_start_while_locked_brings_the_licence_window_to_the_front(wired_main):

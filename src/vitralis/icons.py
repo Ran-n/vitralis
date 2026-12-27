@@ -2,14 +2,17 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/28 15:57:03.995834
-Revised: 2026/11/15 22:00:36.474782
+Revised: 2026/12/27 03:35:05.957374
 """
 
+import logging
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QIcon, QImageReader, QPainter, QPen, QPixmap
+
+logger = logging.getLogger("vitralis.icons")
 
 LOGO_FOLDER = Path("media", "logo")
 ICONS_FOLDER = Path("media", "icons")
@@ -19,6 +22,12 @@ APP_LOGO = "icon.png"
 """Vitralis's stained-glass logo: on the toolbar, in About, in the tray and as the exe's icon."""
 COMPANY_LOGO = "breren-logo-dark.svg"
 """Breren's original logo, in its own dark-background colours: Vitralis's windows are dark."""
+
+FLAG_SIZE = (24, 16)
+"""Every flag's width and height: 3:2, as the drawings are."""
+FLAG_RATIOS = (1, 2, 3)
+"""The pixels per point a flag is drawn for."""
+FLAG_EDGE = QColor(128, 128, 128, 170)
 
 _ICONS_DIR: Path | None = None
 _FLAGS_DIR: Path | None = None
@@ -48,13 +57,25 @@ def svg_icon(name: str, size: int = 20) -> QIcon:
     return icon
 
 
-def flag_icon(code: str, width: int = 20, height: int = 14) -> QIcon:
+def flag_icon(code: str) -> QIcon:
+    """The flag of a language, ``FLAG_SIZE`` with a thin edge (a white flag needs one on a light window, a black
+    one on a dark window), drawn sharp at every screen scaling."""
     path = _FLAGS_DIR / f"flag_{code}.svg"
-    px = QPixmap(str(path))
-    if not px.isNull():
-        px = px.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
     icon = QIcon()
-    icon.addPixmap(px)
+    for ratio in FLAG_RATIOS:
+        reader = QImageReader(str(path))
+        reader.setScaledSize(QSize(*FLAG_SIZE) * ratio)
+        flag = QPixmap.fromImage(reader.read())
+        if flag.isNull():
+            logger.error("the flag %s can't be loaded: %s", path, reader.errorString())
+            return icon
+        painter = QPainter(flag)
+        painter.setPen(QPen(FLAG_EDGE, ratio))
+        inset = ratio / 2
+        painter.drawRect(QRectF(flag.rect()).adjusted(inset, inset, -inset, -inset))
+        painter.end()
+        flag.setDevicePixelRatio(ratio)
+        icon.addPixmap(flag)
     return icon
 
 

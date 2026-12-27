@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/28 15:57:04.270010
-Revised: 2026/11/14 12:31:24.383051
+Revised: 2026/12/27 03:35:10.016910
 """
 
 from vitralis.models import Tool
@@ -11,6 +11,16 @@ BTN_BG = "rgba(255,255,255,12)"
 BTN_HOVER = "rgba(255,255,255,26)"
 BTN_CHECKED = "#e07020"
 BTN_RADIUS = "6px"
+
+FOCUS_RING = "QPushButton:focus { border: 1px solid rgba(255,255,255,110); }"
+"""Shows where the keyboard is on a button that says little else."""
+LANGUAGE_MENU = (
+    "QMenu { background: #1e1e26; color: #f0f0f0; border: 1px solid rgba(255,255,255,40); padding: 4px;"
+    "icon-size: 24px; }"
+    "QMenu::item { padding: 5px 12px 5px 8px; border-radius: 4px; font-size: 12px; }"
+    "QMenu::item:selected { background: rgba(255,255,255,30); color: white; }"
+    "QMenu::icon { padding-left: 8px; }"
+)
 
 TOOL_ICONS: dict[Tool, tuple[str, str]] = {
     Tool.PEN: ("pen", "Pen"),
@@ -78,6 +88,25 @@ def danger_btn() -> str:
 
 def muted_btn() -> str:
     return base_btn(bg="rgba(255,255,255,7)", hover=BTN_HOVER, font_size=13)
+
+
+def link_btn() -> str:
+    """A button that reads as a link: the thing to do beside the window's own."""
+    return (
+        "QPushButton { background: transparent; color: #6aa9e9; border: none; font-size: 11px; padding: 2px 4px; }"
+        "QPushButton:hover, QPushButton:focus { text-decoration: underline; }"
+        "QPushButton:disabled { color: rgba(255,255,255,80); }"
+    )
+
+
+def flag_btn() -> str:
+    """The language button that is the flag alone."""
+    return muted_btn() + FOCUS_RING
+
+
+def language_btn() -> str:
+    """The language button with the name beside the flag."""
+    return muted_btn() + "QPushButton { text-align: left; padding-left: 8px; font-size: 11px; }" + FOCUS_RING
 
 
 def swatch_style(color: str, selected: bool) -> str:

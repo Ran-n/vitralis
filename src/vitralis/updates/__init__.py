@@ -2,16 +2,16 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:10:57.610048
-Revised: 2026/12/24 23:16:20.701565
+Revised: 2026/12/27 03:35:12.067155
 
-Vitralis's updater: a minute after start and then once a day it asks GitHub and GitLab for the latest
-release and, when that is newer, says so (a dot on the toolbar's Settings button, one tray message, Settings
-→ Updates). In the packaged release exe, **Update and restart** proves the release (its BLAKE3 checksum and
-an Ed25519 signature by Vitralis's release key) before downloading it, puts it at the running exe's path and
-starts it; a copy installed for all users runs the release's setup instead (``SETUP``). A build from source asks
-nobody. Layout: ``rules`` (no I/O), ``target`` (which build, which file names), ``signature``, the adapters
-``http``, ``sources``, ``check`` and ``download``, ``install`` (a copy that replaces itself), ``setup`` and
-``elevation`` (one its setup replaces), and the Qt side in ``checker`` and ``section``.
+Vitralis's updater: at every start and then once an hour it asks GitHub and GitLab for the latest release and, when
+that is newer, says so (a dot on the toolbar's Settings button, one tray message, Settings → Updates; on the licence
+window while Vitralis is locked). In the packaged release exe, **Update and restart** proves the release (its BLAKE3
+checksum and an Ed25519 signature by Vitralis's release key) before downloading it, puts it at the running exe's path
+and starts it; a copy installed for all users runs the release's setup instead (``SETUP``). A build from source asks
+nobody. Layout: ``rules`` (no I/O), ``target`` (which build, which file names), ``signature``, the adapters ``http``,
+``sources``, ``check`` and ``download``, ``install`` (a copy that replaces itself), ``setup`` and ``elevation`` (one
+its setup replaces), and the Qt side in ``checker``, ``section`` (Settings) and ``notice`` (the licence window).
 """
 
 import logging

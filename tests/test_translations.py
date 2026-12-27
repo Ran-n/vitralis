@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 00:23:14.623282
-Revised: 2026/11/15 14:27:06.277799
+Revised: 2026/12/27 03:35:20.065215
 
 Every sentence the app can show is translated: the source is scanned for what is passed to ``t(...)`` (a
 literal, or a module constant holding one) and for the tables of keys, and each must exist in every language
@@ -19,9 +19,10 @@ import pytest
 import vitralis
 from vitralis import about as about_module
 from vitralis import app as app_module
+from vitralis.languages import LANGUAGES
 from vitralis.licence import messages as licence_messages
 from vitralis.licence.section import _ROWS
-from vitralis.settings import _ACTION_KEYS, LANGUAGES
+from vitralis.settings import _ACTION_KEYS
 from vitralis.styles import TOOL_ICONS
 from vitralis.translations import _TRANSLATIONS, set_language, t
 from vitralis.tray import MENU

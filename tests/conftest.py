@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/11 11:02:11.370504
-Revised: 2026/11/15 22:45:12.754796
+Revised: 2026/12/27 03:35:19.239644
 
 What every test shares: each runs on data and download folders of its own, with no updater override from the
 shell, in English. Qt's fixtures are in ``qt_support.py`` and the licence's in ``licence_support.py``.
@@ -47,8 +47,9 @@ def no_update_overrides(monkeypatch, tmp_path_factory):
 
 @pytest.fixture(autouse=True)
 def english(monkeypatch):
-    """English, and no installer language: an installed Vitralis on the test machine changes nothing."""
+    """English, with no language from the installer or the system: the test machine's change nothing."""
     monkeypatch.setattr("vitralis.settings.installer_language", lambda: None)
+    monkeypatch.setattr("vitralis.settings.system_language", lambda: None)
     set_language("English")
     yield
     set_language("English")

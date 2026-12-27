@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:11.023352
-Revised: 2026/12/22 10:33:54.535449
+Revised: 2026/12/27 03:35:19.899972
 
 ``settings.json`` through ``SettingsManager`` (a real file in ``tmp_path``): the update defaults, an old file
 without ``"updates"``, values surviving a restart, two managers not undoing each other's changes, and a broken
@@ -377,6 +377,16 @@ def test_an_unknown_installer_language_is_logged_and_english(settings_file, capl
     with caplog.at_level(logging.WARNING, "vitralis.settings"):
         assert SettingsManager(lambda: "Klingon").language() == "English"
     assert any("Klingon" in r.getMessage() for r in caplog.records)
+
+
+def test_with_no_choice_and_no_installer_it_speaks_the_systems_language(settings_file, monkeypatch):
+    monkeypatch.setattr(settings_module, "system_language", lambda: "Português")
+    assert SettingsManager(lambda: None).language() == "Português"
+    assert SettingsManager(lambda: "Klingon").language() == "Português"
+    assert SettingsManager(lambda: "Galego").language() == "Galego"  # the one installed in comes first
+    assert not settings_file.exists()  # shown, not chosen: a change of the system's is still followed
+    SettingsManager().set_language("Deutsch")
+    assert SettingsManager(lambda: None).language() == "Deutsch"
 
 
 def test_the_default_source_is_the_registry(settings_file, monkeypatch):

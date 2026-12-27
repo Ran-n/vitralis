@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
-  <!-- Galician flag: white field with blue diagonal stripe -->
-  <rect width="640" height="480" fill="white"/>
-  <line x1="0" y1="0" x2="640" y2="480" stroke="#0099CC" stroke-width="120"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 500"><rect width="750" height="500" fill="#ffffff"/><path d="M0,0 L120,0 L750,420 L750,500 L630,500 L0,80 Z" fill="#0099cc"/></svg>

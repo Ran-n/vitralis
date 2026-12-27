@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 12:31:22.718195
-Revised: 2026/11/14 12:31:22.718195
+Revised: 2026/12/27 03:35:19.187867
 
 What Vitralis's small windows share: ``Panel``, the dark frameless window that drags from anywhere, closes with
 Esc and says when it closed; and ``LineEdit``, a text field whose right-click menu speaks the UI language (Qt's
@@ -30,6 +30,15 @@ PASTE = "Paste"
 SELECT_ALL = "Select all"
 EDIT_MENU = (CUT, COPY, PASTE, SELECT_ALL)
 """Every entry of a text field's menu, so a test can check each is translated into every language."""
+
+
+def remeasure(window: QWidget) -> None:
+    """Make ``window`` and everything in it measure their words again at once, before it is resized to fit them:
+    Qt would do it only later, and resize to the old ones."""
+    for part in (*reversed(window.findChildren(QWidget)), window):
+        if part.layout() is not None:
+            part.layout().invalidate()
+            part.layout().activate()
 
 
 class Divider(QWidget):

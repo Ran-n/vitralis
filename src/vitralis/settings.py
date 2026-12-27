@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/29 07:52:06.389478
-Revised: 2026/11/15 14:27:00.518654
+Revised: 2026/12/27 03:35:09.566496
 
 ``settings.json`` (``SettingsManager``) and the settings window: the keyboard shortcuts, the language, the
 updates and the licence.
@@ -14,10 +14,10 @@ import logging
 from collections.abc import Callable
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, QPoint, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
-    QComboBox,
+    QWIDGETSIZE_MAX,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -27,8 +27,9 @@ from PyQt6.QtWidgets import (
 )
 
 from vitralis.hotkeys import is_valid_hotkey
-from vitralis.icons import flag_icon
 from vitralis.installed import installer_language
+from vitralis.language_picker import LanguagePicker
+from vitralis.languages import CODES, DEFAULT_LANGUAGE, system_language
 from vitralis.licence.gate import LicenceGate
 from vitralis.licence.section import LicenceSection
 from vitralis.models import HEX_COLOR, MAX_COORDINATE, MAX_TIME, MAX_WIDTH, TOOL_NAMES
@@ -47,28 +48,12 @@ from vitralis.updates.checker import UpdateChecker
 from vitralis.updates.messages import UPDATES
 from vitralis.updates.rules import parse_version_or_none
 from vitralis.updates.section import UpdatesSection
+from vitralis.widgets import remeasure
 
 logger = logging.getLogger("vitralis.settings")
 
 
 SETTINGS_FILE = DATA_DIR / "settings.json"
-
-# (language_code, display_name) — code maps to flags/flag_<code>.svg
-LANGUAGES: list[tuple[str, str]] = [
-    ("gl", "Galego"),
-    ("gl-reintegrado", "Galego reintegrado"),
-    ("en", "English"),
-    ("es", "Español"),
-    ("fr", "Français"),
-    ("de", "Deutsch"),
-    ("pt", "Português"),
-    ("zh", "中文"),
-    ("ja", "日本語"),
-]
-
-DEFAULT_LANGUAGE = "English"
-
-_LANG_LABELS: list[str] = [label for _, label in LANGUAGES]
 
 DEFAULT_SHORTCUTS: dict[str, str] = {
     "focus_toggle": "f8",
@@ -277,19 +262,19 @@ class SettingsManager:
         self._put("shortcuts", shortcuts)
 
     def language(self) -> str:
-        """The one picked in Settings; before that, the installer's (see ``vitralis.installed``); else English."""
+        """The one picked in Vitralis; before that, the installer's (see ``vitralis.installed``); before that, the
+        system's; else English."""
         saved = self._data.get("language")
-        if saved in _LANG_LABELS:
+        if isinstance(saved, str) and saved in CODES:
             return saved
         if saved is not None:
             logger.warning("the saved language %r isn't one Vitralis has", saved)
         installed = self._installer_language()
-        if installed is None:
-            return DEFAULT_LANGUAGE
-        if installed not in _LANG_LABELS:
-            logger.warning("the installer's language %r isn't one Vitralis has; using %s", installed, DEFAULT_LANGUAGE)
-            return DEFAULT_LANGUAGE
-        return installed
+        if installed in CODES:
+            return installed
+        if installed is not None:
+            logger.warning("the installer's language %r isn't one Vitralis has", installed)
+        return system_language() or DEFAULT_LANGUAGE
 
     def set_language(self, lang: str) -> None:
         self._put("language", lang)
@@ -309,7 +294,7 @@ class SettingsManager:
         self._put("updates", {**kept, name: value})
 
     def update_check(self) -> bool:
-        """Whether Vitralis looks for new versions by itself (a minute after start, then once a day)."""
+        """Whether Vitralis looks for new versions by itself (at every start, then once an hour)."""
         saved = self._saved_update("check_automatically", "check")
         return saved if isinstance(saved, bool) else True
 
@@ -494,7 +479,7 @@ class SettingsWindow(QWidget):
             Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Window
         )
         self._build_ui()
-        self.setFixedWidth(self.sizeHint().width())
+        self._fit()
         QShortcut(QKeySequence("Escape"), self, activated=self.close)
 
     def _build_ui(self) -> None:
@@ -539,6 +524,7 @@ class SettingsWindow(QWidget):
             lbl.setText(t(key).upper())
         if self._lang_label:
             self._lang_label.setText(t("UI Language"))
+        self.language_picker.retranslate()
         if self._reset_all_btn:
             self._reset_all_btn.setText(t("Reset all"))
         if self._title:
@@ -550,6 +536,15 @@ class SettingsWindow(QWidget):
             self.updates_section.retranslate()
         if self._licence_section is not None:
             self._licence_section.retranslate()
+        self._fit()
+
+    def _fit(self) -> None:
+        """As wide as the words of the current language need: another one's may be longer."""
+        self.setMinimumWidth(0)
+        self.setMaximumWidth(QWIDGETSIZE_MAX)
+        remeasure(self)
+        self.setFixedWidth(self.sizeHint().width())
+        self.adjustSize()
 
     def _add_title_row(self, layout: QVBoxLayout) -> None:
         row = QHBoxLayout()
@@ -621,30 +616,11 @@ class SettingsWindow(QWidget):
         lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._lang_label = lbl
 
-        combo = QComboBox()
-        combo.setIconSize(QSize(20, 14))
-        for code, label in LANGUAGES:
-            combo.addItem(flag_icon(code), label)
-        current = self._manager.language()
-        if current in _LANG_LABELS:
-            combo.setCurrentText(current)
-        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        combo.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        combo.setStyleSheet(
-            "QComboBox {"
-            "  background: rgba(255,255,255,7); color: #f0f0f0;"
-            "  border: none; border-radius: 6px; padding: 2px 8px; font-size: 11px;"
-            "}"
-            "QComboBox::drop-down { border: none; }"
-            "QComboBox QAbstractItemView {"
-            "  background: #1e1e26; color: #f0f0f0; border: 1px solid rgba(255,255,255,30);"
-            "  selection-background-color: rgba(255,255,255,20);"
-            "}"
-        )
-        combo.currentTextChanged.connect(self._on_language_changed)
+        self.language_picker = LanguagePicker(self._manager.language())
+        self.language_picker.picked.connect(self._on_language_changed)
 
         row.addWidget(lbl)
-        row.addWidget(combo)
+        row.addWidget(self.language_picker)
         layout.addLayout(row)
 
     def _add_footer(self, layout: QVBoxLayout) -> None:

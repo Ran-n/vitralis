@@ -1,26 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
-  <!-- PT-style vertical bicolor: green 2/5, red 3/5 -->
-  <rect width="256" height="480" fill="#006600"/>
-  <rect x="256" width="384" height="480" fill="#CC0000"/>
-
-  <!-- Yellow circle on the green/red seam -->
-  <circle cx="256" cy="240" r="88" fill="#FFCC00"/>
-
-  <!-- Bottom stripe: green above the diagonal, white below -->
-  <!-- The diagonal goes from (640,0) to (0,480): y = 480 - (480/640)*x = 480 - 0.75x -->
-  <!-- Above diagonal in the bottom stripe region -->
-  <clipPath id="above-diag">
-    <polygon points="0,320 640,320 640,0 0,480"/>
-  </clipPath>
-  <clipPath id="below-diag">
-    <polygon points="0,480 640,480 640,0 0,480"/>
-  </clipPath>
-
-  <!-- White: bottom stripe below the diagonal -->
-  <rect y="320" width="640" height="160" fill="#FFFFFF" clip-path="url(#below-diag)"/>
-  <!-- Green: bottom stripe above the diagonal -->
-  <rect y="320" width="640" height="160" fill="#006600" clip-path="url(#above-diag)"/>
-
-  <!-- Galician blue diagonal from top-right to bottom-left, always on top -->
-  <line x1="640" y1="0" x2="0" y2="480" stroke="#0099CC" stroke-width="90"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Portugal's colours, a foot stripe green above the diagonal and white below it, and Galicia's blue band -->
+  <rect x="0" y="0" width="240" height="400" fill="#006600"/>
+  <rect x="240" y="0" width="360" height="400" fill="#CC0000"/>
+  <circle cx="240" cy="200" r="75" fill="#FFCC00"/>
+  <rect x="0" y="267" width="600" height="133" fill="#006600"/>
+  <polygon points="200,267 600,267 600,400 0,400" fill="#FFFFFF"/>
+  <polygon points="600,0 600,40 60,400 0,400 0,360 540,0" fill="#0099CC"/>
 </svg>

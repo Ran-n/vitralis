@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/29 08:16:03.814171
-Revised: 2026/12/24 23:16:20.578449
+Revised: 2026/12/27 03:35:11.438172
 """
 
 # fmt: off
@@ -123,6 +123,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "Omitir esta versión",
         "Updated to {version}": "Actualizado a {version}",
         "Check for updates automatically": "Buscar actualizacións automaticamente",
+        "Check for updates now": "Buscar actualizacións agora",
         "Version {version} · {target}": "Versión {version} · {target}",
         "Version {version} · built from source": "Versión {version} · compilada desde o código fonte",
         "This copy was built from source. Update it with git pull and a new build.": "Esta copia compilouse desde o código fonte. Actualízaa con git pull e unha nova compilación.",
@@ -276,6 +277,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "Omitir esta versom",
         "Updated to {version}": "Atualizado a {version}",
         "Check for updates automatically": "Procurar atualizaçons automaticamente",
+        "Check for updates now": "Procurar atualizaçons agora",
         "Version {version} · {target}": "Versom {version} · {target}",
         "Version {version} · built from source": "Versom {version} · compilada a partir do código fonte",
         "This copy was built from source. Update it with git pull and a new build.": "Esta cópia foi compilada a partir do código fonte. Atualiza-a com git pull e umha nova compilaçom.",
@@ -423,6 +425,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "Omitir esta versión",
         "Updated to {version}": "Actualizado a {version}",
         "Check for updates automatically": "Buscar actualizaciones automáticamente",
+        "Check for updates now": "Buscar actualizaciones ahora",
         "Version {version} · {target}": "Versión {version} · {target}",
         "Version {version} · built from source": "Versión {version} · compilada desde el código fuente",
         "This copy was built from source. Update it with git pull and a new build.": "Esta copia se compiló desde el código fuente. Actualízala con git pull y una nueva compilación.",
@@ -576,6 +579,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "Ignorar esta versão",
         "Updated to {version}": "Atualizado para {version}",
         "Check for updates automatically": "Procurar atualizações automaticamente",
+        "Check for updates now": "Procurar atualizações agora",
         "Version {version} · {target}": "Versão {version} · {target}",
         "Version {version} · built from source": "Versão {version} · compilada a partir do código-fonte",
         "This copy was built from source. Update it with git pull and a new build.": "Esta cópia foi compilada a partir do código-fonte. Atualize-a com git pull e uma nova compilação.",
@@ -729,6 +733,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "Ignorer cette version",
         "Updated to {version}": "Mis à jour vers {version}",
         "Check for updates automatically": "Rechercher les mises à jour automatiquement",
+        "Check for updates now": "Rechercher les mises à jour maintenant",
         "Version {version} · {target}": "Version {version} · {target}",
         "Version {version} · built from source": "Version {version} · compilée depuis les sources",
         "This copy was built from source. Update it with git pull and a new build.": "Cette copie a été compilée depuis les sources. Mettez-la à jour avec git pull et une nouvelle compilation.",
@@ -882,6 +887,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "Diese Version überspringen",
         "Updated to {version}": "Aktualisiert auf {version}",
         "Check for updates automatically": "Automatisch nach Updates suchen",
+        "Check for updates now": "Jetzt nach Updates suchen",
         "Version {version} · {target}": "Version {version} · {target}",
         "Version {version} · built from source": "Version {version} · aus dem Quellcode gebaut",
         "This copy was built from source. Update it with git pull and a new build.": "Diese Kopie wurde aus dem Quellcode gebaut. Aktualisiere sie mit git pull und einem neuen Build.",
@@ -1035,6 +1041,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "跳过此版本",
         "Updated to {version}": "已更新到 {version}",
         "Check for updates automatically": "自动检查更新",
+        "Check for updates now": "立即检查更新",
         "Version {version} · {target}": "版本 {version} · {target}",
         "Version {version} · built from source": "版本 {version} · 从源代码构建",
         "This copy was built from source. Update it with git pull and a new build.": "此副本是从源代码构建的。请使用 git pull 并重新构建来更新。",
@@ -1188,6 +1195,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "Skip this version": "このバージョンをスキップ",
         "Updated to {version}": "{version} に更新しました",
         "Check for updates automatically": "アップデートを自動で確認",
+        "Check for updates now": "今すぐアップデートを確認",
         "Version {version} · {target}": "バージョン {version} · {target}",
         "Version {version} · built from source": "バージョン {version} · ソースからビルド",
         "This copy was built from source. Update it with git pull and a new build.": "このコピーはソースからビルドされました。git pull と再ビルドで更新してください。",

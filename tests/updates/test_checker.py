@@ -2,17 +2,19 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:08.909997
-Revised: 2026/12/24 23:16:22.108364
+Revised: 2026/12/27 03:35:20.152985
 
 The update checker on the offscreen ``QApplication``: checks run on their own thread and come back as one
 ``UpdateStatus``; the six outcomes; skip and Stop skipping; a failed check never loses a known offer; the
-schedule (a minute after start, a day after a success, an hour after a failure, the saved last check honoured
-and a clock set back capped); a build from source asks nobody; and **Update and restart** downloads, swaps and
-quits in order, with Cancel and every failure on the way.
+schedule (two seconds after every start, an hour after an answer, 15 minutes after a failure or a release still
+going up, sleep and a clock set back, switched off, locked); a build from source asks nobody; and **Update and
+restart** downloads, swaps and quits in order, with Cancel and every failure on the way.
 """
 
+import datetime as dt
 import logging
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -22,9 +24,7 @@ from tests.qt_support import wait_until
 from tests.updates.fakes import FAILED, NOON, TARGET, FakeFeed, MemorySettings, release
 from vitralis.updates.check import CheckResult
 from vitralis.updates.checker import (
-    FAILURE_INTERVAL,
-    FIRST_CHECK_DELAY_MS,
-    SUCCESS_INTERVAL,
+    TICK,
     FailureKind,
     Installer,
     InstallKind,
@@ -46,9 +46,17 @@ from vitralis.updates.rules import (
 )
 from vitralis.updates.target import installer_name
 
-DAY_MS = int(SUCCESS_INTERVAL.total_seconds() * 1000)
-HOUR_MS = int(FAILURE_INTERVAL.total_seconds() * 1000)
 NOW = 1_800_000_000.0
+
+
+class Clock:
+    """The wall clock, moved by the test."""
+
+    def __init__(self) -> None:
+        self.now = NOW
+
+    def __call__(self) -> float:
+        return self.now
 
 
 class Recorder:
@@ -63,7 +71,7 @@ class Recorder:
 def make(qapp):
     made = []
 
-    def build(feed=None, settings=None, current="1.3.0", installer=None, target=TARGET):
+    def build(feed=None, settings=None, current="1.3.0", installer=None, target=TARGET, wall=lambda: NOW):
         checker = UpdateChecker(
             feed or FakeFeed(),
             settings or MemorySettings(),
@@ -71,7 +79,7 @@ def make(qapp):
             target,
             clock=lambda: NOON,
             installer=installer,
-            wall=lambda: NOW,
+            wall=wall,
         )
         made.append(checker)
         return checker, Recorder(checker)
@@ -202,51 +210,110 @@ def test_a_build_from_source_asks_nobody_and_schedules_nothing(qapp, make):
     checker, _ = make(feed, target=None, installer=Installer(Path("x.exe"), lambda *a: Path("y")))
     checker.start()
     checker.check_now()
-    assert feed.calls == 0 and checker.next_check_ms is None and not checker.busy
+    assert feed.calls == 0 and checker.next_check is None and not checker.busy
     assert checker.status.kind is CheckKind.SOURCE_BUILD and checker.is_source_build
     assert not checker.status.can_install
 
 
-def test_the_first_check_comes_a_minute_after_start(qapp, make):
-    checker, _ = make()
+@pytest.mark.parametrize("last", [None, NOW - 60, NOW, NOW + 30 * 86400])
+def test_every_start_checks_after_two_seconds_however_recent_the_last_check(make, last):
+    """Regression guard: a check saved less than a day before put the one at start off, so a release could stay
+    unannounced for a day."""
+    checker, _ = make(settings=MemorySettings(last=last))
     checker.start()
-    assert FIRST_CHECK_DELAY_MS == 60_000
-    assert FIRST_CHECK_DELAY_MS - 1000 < checker.next_check_ms <= FIRST_CHECK_DELAY_MS
+    assert checker.next_check == dt.timedelta(seconds=2) and checker._timer.interval() == 2000
 
 
-def test_a_recent_successful_check_puts_the_first_one_off(qapp, make):
-    checker, _ = make(settings=MemorySettings(last=NOW - 3600))
-    checker.start()
-    assert DAY_MS - HOUR_MS - 1000 < checker.next_check_ms <= DAY_MS - HOUR_MS
-
-
-def test_a_last_check_in_the_future_waits_at_most_one_interval(qapp, make):
-    """The clock was set back: never more than a day to the next check."""
-    checker, _ = make(settings=MemorySettings(last=NOW + 30 * 86400))
-    checker.start()
-    assert DAY_MS - 1000 < checker.next_check_ms <= DAY_MS
-
-
-def test_after_a_success_the_next_check_is_a_day_away_and_after_a_failure_an_hour(qapp, make):
-    feed = FakeFeed()
-    checker, _ = make(feed)
+@pytest.mark.parametrize(
+    ("answer", "minutes"),
+    [(release("1.3.0"), 60), (release("1.4.0"), 60), (FAILED, 15), (release("1.4.0", missing="minisig"), 15)],
+)
+def test_the_next_check_comes_an_hour_after_an_answer_and_sooner_when_there_may_be_more(qapp, make, answer, minutes):
+    checker, _ = make(FakeFeed(answer))
     check(qapp, checker)
-    # Qt rounds what is left of a long timer to whole seconds, so a day read at once can say a second less
-    assert DAY_MS - 2000 < checker.next_check_ms <= DAY_MS
-    feed.answer = FAILED
+    assert checker.next_check == dt.timedelta(minutes=minutes)
+    assert checker._timer.interval() == TICK.total_seconds() * 1000  # the clock is asked meanwhile
+
+
+def tick(qapp, checker, clock, seconds: float) -> None:
+    clock.now += seconds
+    checker._on_timer()
+    wait_until(qapp, lambda: not checker.busy)
+
+
+def test_the_timer_checks_when_the_clock_says_so_and_not_before(qapp, make):
+    feed, clock = FakeFeed(), Clock()
+    checker, _ = make(feed, wall=clock)
+    checker.start()
+    tick(qapp, checker, clock, 1)
+    assert feed.calls == 0
+    tick(qapp, checker, clock, 1)
+    assert feed.calls == 1
+    tick(qapp, checker, clock, 3599)
+    assert feed.calls == 1
+    tick(qapp, checker, clock, 1)
+    assert feed.calls == 2
+
+
+def test_after_hours_of_sleep_the_check_comes_at_the_next_tick(qapp, make):
+    feed, clock = FakeFeed(), Clock()
+    checker, _ = make(feed, wall=clock)
     check(qapp, checker)
-    assert HOUR_MS - 2000 < checker.next_check_ms <= HOUR_MS
+    tick(qapp, checker, clock, 8 * 3600)
+    assert feed.calls == 2
 
 
-def test_the_timer_checks_only_while_the_switch_is_on(qapp, make):
+def test_a_clock_set_back_never_makes_the_wait_longer(qapp, make):
+    clock = Clock()
+    checker, _ = make(wall=clock)
+    check(qapp, checker)
+    tick(qapp, checker, clock, -30 * 86400)
+    assert checker.next_check == dt.timedelta(hours=1)
+
+
+def test_the_real_timer_reaches_the_check(qapp, make, monkeypatch):
+    monkeypatch.setattr("vitralis.updates.checker.FIRST_CHECK_DELAY", dt.timedelta(milliseconds=30))
     feed = FakeFeed()
+    checker, _ = make(feed, wall=time.time)
+    checker.start()
+    wait_until(qapp, lambda: feed.calls == 1 and not checker.busy)
+
+
+def test_switched_off_nothing_is_asked_and_switching_on_checks_when_one_is_due(qapp, make):
+    feed, clock = FakeFeed(), Clock()
     settings = MemorySettings(check=False)
-    checker, _ = make(feed, settings)
-    checker._on_timer()
-    assert feed.calls == 0 and checker.next_check_ms is not None
+    checker, _ = make(feed, settings, wall=clock)
+    checker.start()
+    tick(qapp, checker, clock, 7200)
+    assert feed.calls == 0 and checker._timer.isActive()
     checker.set_check_enabled(True)
-    assert settings.check and checker.check_enabled
-    checker._on_timer()
+    wait_until(qapp, lambda: not checker.busy)
+    assert settings.check and checker.check_enabled and feed.calls == 1
+    checker.set_check_enabled(False)
+    checker.set_check_enabled(True)  # just asked: the next one waits its hour
+    assert feed.calls == 1 and not checker.busy
+
+
+def test_locked_it_checks_though_switched_off_and_offers_a_skipped_version(qapp, make):
+    """Settings can't be opened then: updating may be the only way on."""
+    feed, clock = FakeFeed(), Clock()
+    settings = MemorySettings(check=False, skipped="1.4.0")
+    checker, _ = make(feed, settings, wall=clock)
+    checker.set_locked(True)
+    checker.start()
+    tick(qapp, checker, clock, 2)
+    assert feed.calls == 1 and checker.status.kind is CheckKind.AVAILABLE
+    checker.set_locked(False)  # unlocked: what was chosen in Settings holds again
+    assert checker.status.kind is CheckKind.SKIPPED and settings.skipped == "1.4.0" and not settings.check
+
+
+def test_locking_makes_the_check_that_was_switched_off(qapp, make):
+    feed, clock = FakeFeed(), Clock()
+    checker, _ = make(feed, MemorySettings(check=False), wall=clock)
+    checker.start()
+    tick(qapp, checker, clock, 60)
+    assert feed.calls == 0
+    checker.set_locked(True)
     wait_until(qapp, lambda: not checker.busy)
     assert feed.calls == 1
 
@@ -260,7 +327,7 @@ def test_stop_ends_the_schedule_and_a_late_answer_schedules_nothing(qapp, make):
     checker.stop()
     feed.gate.set()
     wait_until(qapp, lambda: not checker.busy)
-    assert checker.next_check_ms is None
+    assert checker.next_check is None
 
 
 # --- installing ------------------------------------------------------------------------------------------------

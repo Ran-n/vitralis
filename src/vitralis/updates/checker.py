@@ -2,11 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:01.548894
-Revised: 2026/12/24 23:16:20.807277
+Revised: 2026/12/27 03:35:18.760977
 
-The updater's state and timing, for the UI. The first automatic check comes ``FIRST_CHECK_DELAY_MS`` after
-start (so it doesn't compete with start-up), then ``SUCCESS_INTERVAL`` after the last successful one (saved
-across starts) or ``FAILURE_INTERVAL`` after a failed one. **Update and restart** proves and downloads the
+The updater's state and timing, for the UI. The first automatic check comes ``FIRST_CHECK_DELAY`` after every
+start, however recent the last one was, then ``SUCCESS_INTERVAL`` after an answer or ``RETRY_INTERVAL`` after a
+failed check or a release still going up. The time of the last check is saved, but never waited for. While
+Vitralis is locked (``set_locked``) nobody can reach Settings, so the checks run even when switched off there and a
+skipped version is offered all the same. **Update and restart** proves and downloads the
 offered exe, puts it in place and restarts into it; **Cancel** stops the download. The network work runs on
 named worker threads whose results come back through queued signals, so the UI never waits on the network.
 Everything the UI shows comes from one ``UpdateStatus``, sent on ``changed``. A build from source asks nobody.
@@ -51,9 +53,12 @@ from vitralis.updates.target import asset_name
 
 logger = logging.getLogger("vitralis.updates.checker")
 
-FIRST_CHECK_DELAY_MS = 60_000
-SUCCESS_INTERVAL = dt.timedelta(hours=24)
-FAILURE_INTERVAL = dt.timedelta(hours=1)
+FIRST_CHECK_DELAY = dt.timedelta(seconds=2)
+SUCCESS_INTERVAL = dt.timedelta(hours=1)
+RETRY_INTERVAL = dt.timedelta(minutes=15)
+TICK = dt.timedelta(seconds=30)
+"""The longest the timer runs before the clock is asked whether the check is due: a timer may stand still while the
+computer sleeps, and after it wakes a check whose time has passed comes within this."""
 DOWNLOAD_JOIN_SECONDS = 5.0
 """How long quitting waits for a stopped download to delete its file."""
 
@@ -195,6 +200,11 @@ class UpdateChecker(QObject):
         self._install_step.connect(self._on_install_step)
         self._downloaded.connect(self._on_downloaded)
         self._replaced.connect(self._on_replaced)
+        self._locked = False
+        self._due: float | None = None
+        """When the next automatic check is due, on the wall clock; ``None`` while none is scheduled."""
+        self._wait = 0.0
+        """How long that was from when it was set: no wait is longer, should the clock have been set back."""
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_timer)
@@ -220,28 +230,39 @@ class UpdateChecker(QObject):
     def set_check_enabled(self, enabled: bool) -> None:
         self._settings.set_update_check(enabled)
         logger.info("automatic update checks %s", "on" if enabled else "off")
+        self._check_if_due()
+
+    def set_locked(self, locked: bool) -> None:
+        """Whether Vitralis is locked, with its Settings out of reach: see the top of this module."""
+        if locked == self._locked:
+            return
+        self._locked = locked
+        self._publish()
+        self._check_if_due()
 
     # --- life cycle -----------------------------------------------------------------------------------------
 
     def start(self) -> None:
-        """Schedule the first automatic check: ``FIRST_CHECK_DELAY_MS`` from now, or later when the last
-        successful check is younger than ``SUCCESS_INTERVAL`` (but never more than one interval away, should
-        the clock have been set back). A build from source schedules nothing."""
+        """Schedule the first automatic check. A build from source schedules nothing."""
         if self.is_source_build:
             return
         self._quitting = False
-        delay = FIRST_CHECK_DELAY_MS
-        last = self._settings.last_check()
-        if last is not None:
-            interval = SUCCESS_INTERVAL.total_seconds()
-            due = min(last + interval - self._wall(), interval)
-            delay = max(delay, int(due * 1000))
-        self._timer.start(delay)
+        self._schedule(FIRST_CHECK_DELAY)
+
+    def _schedule(self, delay: dt.timedelta) -> None:
+        self._wait = delay.total_seconds()
+        self._due = self._wall() + self._wait
+        self._tick()
+
+    def _tick(self) -> None:
+        """Look again when the check is due, or after ``TICK`` when that is sooner."""
+        left = min(max(self._due - self._wall(), 0.0), TICK.total_seconds())
+        self._timer.start(max(1, round(left * 1000)))
 
     @property
-    def next_check_ms(self) -> int | None:
+    def next_check(self) -> dt.timedelta | None:
         """How long until the next automatic check, for tests; ``None`` when none is scheduled."""
-        return self._timer.remainingTime() if self._timer.isActive() else None
+        return None if self._due is None else dt.timedelta(seconds=self._due - self._wall())
 
     def _work(self, target: Callable[[], None], name: str, daemon: bool = True) -> None:
         self._workers = [worker for worker in self._workers if worker.is_alive()]
@@ -254,22 +275,39 @@ class UpdateChecker(QObject):
         downloading = self._download is not None and self._download.is_alive()
         return downloading or any(worker.is_alive() for worker in self._workers)
 
-    def stop(self, wait: bool = True) -> None:
-        """Stop the timer and any download (whose file is deleted), waiting for the download to end unless told
-        not to. A check under way is abandoned: it only reads. Safe to call twice."""
+    def stop(self) -> None:
+        """Stop the timer and any download (whose file is deleted), waiting for the download to end. A check
+        under way is abandoned: it only reads. Safe to call twice."""
         self._timer.stop()
+        self._due = None
         self._quitting = True
         self._cancel.set()
-        if wait and self._download is not None and self._download.is_alive():
+        if self._download is not None and self._download.is_alive():
             self._download.join(DOWNLOAD_JOIN_SECONDS)
             if self._download.is_alive():
                 logger.warning("the update download didn't stop within %.0f s", DOWNLOAD_JOIN_SECONDS)
 
     def _on_timer(self) -> None:
-        if self._settings.update_check():
-            self.check_now()
+        if self._due is None:
+            return
+        self._due = min(self._due, self._wall() + self._wait)
+        if self._check_if_due():
+            return
+        if self._is_due:  # switched off: it stays due, and comes as soon as it is switched on
+            self._timer.start(round(TICK.total_seconds() * 1000))
         else:
-            self._timer.start(int(SUCCESS_INTERVAL.total_seconds() * 1000))
+            self._tick()
+
+    @property
+    def _is_due(self) -> bool:
+        return self._due is not None and self._wall() >= self._due
+
+    def _check_if_due(self) -> bool:
+        """Check when the time has come and checking is allowed; whether it did."""
+        if not self._is_due or not (self._locked or self._settings.update_check()):
+            return False
+        self.check_now()
+        return True
 
     # --- checking -------------------------------------------------------------------------------------------
 
@@ -295,18 +333,17 @@ class UpdateChecker(QObject):
         if result.release is not None:
             self._latest, self._failures, self._checked_at = result.release, (), self._clock()
             self._settings.set_last_check(self._wall())
-            interval = SUCCESS_INTERVAL
             logger.info("update check: %s %s", result.release.source, result.release.version)
         else:
             self._failures = result.failures
-            interval = FAILURE_INTERVAL
             reasons = "; ".join(
                 f"{f.source}: {f.failure.reason.value.format(status=f.failure.status)}" for f in result.failures
             )
             logger.warning("couldn't check for updates: %s", reasons)
-        if not self._quitting:
-            self._timer.start(int(interval.total_seconds() * 1000))
         self._publish()
+        if not self._quitting:
+            answered = result.release is not None and self._status.kind is not CheckKind.NO_BUILD
+            self._schedule(SUCCESS_INTERVAL if answered else RETRY_INTERVAL)
 
     def skip(self) -> None:
         if self._latest is None:
@@ -388,6 +425,10 @@ class UpdateChecker(QObject):
         self._download = threading.Thread(target=worker, name="vitralis-update-download", daemon=True)
         self._download.start()
 
+    def show_failed(self, state: InstallState) -> None:
+        """Say why the update before this start didn't go through, wherever updates are shown."""
+        self._set_install(state)
+
     def cancel(self) -> None:
         """Stop the download; its file is deleted and the offer stays."""
         if self._install.kind is InstallKind.DOWNLOADING:
@@ -453,7 +494,8 @@ class UpdateChecker(QObject):
         if self._latest is not None and self._target is not None:
             name = self._installer.asset if self._installer is not None else asset_name
             asset = name(self._latest.version, self._target)
-            kind, offer = decide(self._current, self._latest, self._settings.skipped_version(), asset)
+            skipped = "" if self._locked else self._settings.skipped_version()
+            kind, offer = decide(self._current, self._latest, skipped, asset)
         elif self._failures and self._target is not None:
             kind = CheckKind.FAILED
         return UpdateStatus(

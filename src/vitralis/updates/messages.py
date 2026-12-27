@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/13 09:11:02.303928
-Revised: 2026/12/24 23:16:21.151779
+Revised: 2026/12/27 03:35:18.921597
 
 What Vitralis tells the user about updates, in the current UI language: the result of a check, the install
 steps and their failures, the toolbar tooltip and the tray messages. Kept apart from the widgets so every
@@ -15,6 +15,7 @@ from vitralis.updates.rules import REPLACE_REASONS, CheckKind, Failure, Reason
 
 UPDATES = "Updates"
 CHECK_SWITCH = "Check for updates automatically"
+CHECK_LINK = "Check for updates now"
 RUNNING = "Version {version} · {target}"
 RUNNING_SOURCE = "Version {version} · built from source"
 SOURCE_BUILD = "This copy was built from source. Update it with git pull and a new build."
@@ -45,6 +46,7 @@ REASONS = tuple(reason.value for reason in Reason)
 ALL = (
     UPDATES,
     CHECK_SWITCH,
+    CHECK_LINK,
     RUNNING,
     RUNNING_SOURCE,
     SOURCE_BUILD,

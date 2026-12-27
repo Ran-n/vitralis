@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/28 15:57:04.341523
-Revised: 2026/11/15 21:40:10.184721
+Revised: 2026/12/27 03:35:10.768020
 
 The floating toolbar that drives the overlay (modes, tools, colours, size, undo, clear, hide) and opens its
 windows (Settings, Snapshots, About, the colour picker). What it is left at is remembered for the next start:
@@ -262,7 +262,7 @@ class Toolbar(QWidget):
 
     def _on_global_wheel(self, step: int) -> None:
         """The wheel cycles the palette over the toolbar and while drawing, not over the toolbar's windows:
-        there it scrolls a list or a language box, and must not change the colour behind it too."""
+        there it scrolls a list, and must not change the colour behind it too."""
         if not self._foreground_is([self, *self.captures]):
             return
         base = self._color_index if self._color_index >= 0 else 0

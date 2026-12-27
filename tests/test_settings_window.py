@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/14 00:23:13.645333
-Revised: 2026/11/14 12:31:26.323150
+Revised: 2026/12/27 03:35:19.955477
 
 The settings window on the offscreen ``QApplication``, with a real ``SettingsManager`` on the test's own
 ``settings.json``: capturing a shortcut from a key press, one key never serving two actions, a key the global
@@ -16,7 +16,7 @@ import pytest
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QComboBox
+from PyQt6.QtWidgets import QApplication
 
 import vitralis.settings as settings_module
 from vitralis.persistence import flush_writes
@@ -129,7 +129,7 @@ def test_reset_all_restores_every_default(window):
 def test_picking_a_language_saves_it_and_relabels_everything(window):
     seen = []
     window.language_changed.connect(seen.append)
-    window.findChild(QComboBox).setCurrentText("Galego")
+    window.language_picker.rows["Galego"].trigger()
     galego = _TRANSLATIONS["Galego"]
     assert seen == ["Galego"] and SettingsManager().language() == "Galego"
     assert window._title.text() == galego["Settings"]
@@ -144,17 +144,27 @@ def test_picking_a_language_saves_it_and_relabels_everything(window):
 
 def test_the_reset_buttons_not_the_key_buttons_carry_the_reset_tooltip(window):
     """Regression guard: a language change used to put "Reset to default" on the key buttons instead."""
-    window.findChild(QComboBox).setCurrentText("Deutsch")
+    window.language_picker.rows["Deutsch"].trigger()
     assert len(window._reset_buttons) == len(DEFAULT_SHORTCUTS)
     assert all(button.toolTip() == t("Reset to default") != "Reset to default" for button in window._reset_buttons)
     assert all(capture.toolTip() == "" for capture in window._captures.values())
+
+
+def test_the_window_grows_with_the_words_of_the_language_picked(window):
+    """Regression guard: it kept the width of the language it opened in, and cut longer ones off."""
+    opened = window.width()
+    window.language_picker.rows["Deutsch"].trigger()
+    labels = window._action_labels.values()
+    assert window.width() > opened and all(label.width() >= label.sizeHint().width() for label in labels)
+    window.language_picker.rows["English"].trigger()
+    assert window.width() == opened
 
 
 def test_the_window_opens_in_the_saved_language(qapp, icons):
     SettingsManager().set_language("日本語")
     window = SettingsWindow(SettingsManager())
     assert window._title.text() == _TRANSLATIONS["日本語"]["Settings"]
-    assert window.findChild(QComboBox).currentText() == "日本語"
+    assert window.language_picker.current == "日本語"
     window.deleteLater()
 
 
@@ -248,5 +258,5 @@ def test_the_focus_leaving_a_listening_button_ends_the_listening(window):
 
 def test_the_title_bar_text_is_in_the_ui_language(window):
     assert window.windowTitle() == "Vitralis — Settings"
-    window.findChild(QComboBox).setCurrentText("Galego")
+    window.language_picker.rows["Galego"].trigger()
     assert window.windowTitle() == f"Vitralis — {_TRANSLATIONS['Galego']['Settings']}"

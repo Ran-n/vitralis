@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/04/28 15:57:03.794151
-Revised: 2026/12/24 23:16:20.158837
+Revised: 2026/12/27 03:35:05.611307
 
 Starts Vitralis behind its licence: the licence window first when no key is active on this computer, the
 overlay (``Session``) once the licence holds, and back to the licence window if it stops holding.
@@ -89,7 +89,7 @@ class Session:
         self._failed_update = failed_update
         """The update before this start didn't go through: say why once."""
         self._announced: set[Version] = set()
-        """Versions the tray already told of during this run, so a daily re-check doesn't nag."""
+        """Versions the tray already told of during this run, so an hourly re-check doesn't nag."""
         self._tray_says_update = False
         self.canvases: list[Canvas] = []
         self.captures: list[DrawCapture] = []
@@ -135,7 +135,7 @@ class Session:
         self._save_watch.start(SAVE_WATCH_MS)
         if self._updates is not None:
             self._updates.changed.connect(self._on_update_status)
-            self._updates.start()
+            self._on_update_status(self._updates.status)  # found while locked, before there was a tray to say it
         logger.info("overlay started on %d screen(s)", len(self.canvases))
 
     def _stop_active(self) -> None:
@@ -226,10 +226,8 @@ class Session:
             return
         self._save_watch.stop()
         if self._updates is not None:
+            # the checks and a download go on: the licence window shows them while Vitralis is locked
             self._updates.changed.disconnect(self._on_update_status)
-            # without waiting: a locked licence stops the session on the UI thread, which a download stalled
-            # on the network must not freeze; quitting waits for it (``UpdateChecker.stop`` again)
-            self._updates.stop(wait=False)
         self._app.screenAdded.disconnect(self._on_screens_changed)
         self._app.screenRemoved.disconnect(self._on_screens_changed)
         if self._tray is not None:
@@ -426,8 +424,25 @@ def main() -> None:
     updated = bool(args.updated) or (note is not None and failed_update is None)
     if note is not None and failed_update is None:
         logger.info("the setup updated %s to %s", note.old_version, app_version())
+    if failed_update is not None:
+        updates.checker.show_failed(failed_update)  # the tray says it too, but only once unlocked
     session = Session(app, updates=updates.checker, updated=updated, failed_update=failed_update)
-    gate = LicenceGate(parts.licence, parts.checks, session.start, session.stop, LicenceWindow)
+
+    def unlock() -> None:
+        updates.checker.set_locked(False)  # first: the overlay must not announce a version skipped in Settings
+        session.start()
+
+    def lock() -> None:
+        session.stop()
+        updates.checker.set_locked(True)
+
+    gate = LicenceGate(
+        parts.licence,
+        parts.checks,
+        unlock,
+        lock,
+        lambda gate: LicenceWindow(gate, settings, updates.checker),
+    )
     session.attach(gate)
 
     def show_running() -> None:
@@ -442,9 +457,8 @@ def main() -> None:
     def _shutdown() -> None:
         signal_timer.stop()
         instance.close()
-        session.stop()  # stops the update checks and any download
-        if updates.checker is not None:
-            updates.checker.stop()  # and waits for the download to tidy up after itself
+        session.stop()
+        updates.checker.stop()  # the checks and any download, waiting for it to tidy up after itself
         gate.shutdown()
         parts.close(working=gate.working)
         updates.close()
@@ -457,5 +471,7 @@ def main() -> None:
         logger.info("Vitralis quit")
 
     app.aboutToQuit.connect(_shutdown)
+    updates.checker.set_locked(True)  # until the licence says otherwise
     gate.begin()
+    updates.checker.start()  # locked or not: updating is often the way out of being locked
     sys.exit(app.exec())

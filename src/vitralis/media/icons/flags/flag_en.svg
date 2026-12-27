@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
-  <!-- England: white field, red St George's cross -->
-  <rect width="640" height="480" fill="white"/>
-  <rect x="256" width="128" height="480" fill="#CF142B"/>
-  <rect y="171" width="640" height="137" fill="#CF142B"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- United Kingdom: the Union Flag -->
+  <rect x="0" y="0" width="600" height="400" fill="#012169"/>
+  <polygon points="277.8,233.3 0,48.1 0,0 72.1,0 322.2,166.7" fill="#FFFFFF"/>
+  <polygon points="277.8,166.7 527.9,0 600,0 600,48.1 322.2,233.3" fill="#FFFFFF"/>
+  <polygon points="322.2,166.7 600,351.9 600,400 527.9,400 277.8,233.3" fill="#FFFFFF"/>
+  <polygon points="322.2,233.3 72.1,400 0,400 0,351.9 277.8,166.7" fill="#FFFFFF"/>
+  <polygon points="285,222.5 0,32.4 0,0 0,0 300,200" fill="#C8102E"/>
+  <polygon points="285,177.5 551.3,0 600,0 300,200" fill="#C8102E"/>
+  <polygon points="315,177.5 600,367.6 600,400 600,400 300,200" fill="#C8102E"/>
+  <polygon points="315,222.5 48.7,400 0,400 0,400 300,200" fill="#C8102E"/>
+  <rect x="233" y="0" width="134" height="400" fill="#FFFFFF"/>
+  <rect x="0" y="133" width="600" height="134" fill="#FFFFFF"/>
+  <rect x="260" y="0" width="80" height="400" fill="#C8102E"/>
+  <rect x="0" y="160" width="600" height="80" fill="#C8102E"/>
 </svg>
